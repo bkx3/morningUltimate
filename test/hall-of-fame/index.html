@@ -26,7 +26,7 @@ h1{font-size:clamp(2.45rem,6.6vw,5.7rem);letter-spacing:-.065em;line-height:.96;
 .record .date{font-size:.82rem;color:var(--dim)}
 .explore{scroll-margin-top:1rem}
 h2{font-size:clamp(1.55rem,4vw,2.4rem);letter-spacing:-.035em;line-height:1.1}
-.explore>.helper{margin:.45rem 0 1rem}
+.explore>.panel{margin-top:.85rem}
 .panel{background:var(--sheet);border:1px solid var(--edge);border-radius:.55rem;padding:clamp(.75rem,2vw,1.25rem)}
 .filters{display:flex;flex-wrap:wrap;align-items:end;gap:.65rem .85rem}
 .filters label{display:grid;gap:.24rem;min-width:0;font-weight:650;font-size:.82rem;color:var(--dim)}
@@ -63,7 +63,6 @@ details p{margin-top:.55rem;max-width:85ch}
 <section id="records" class="records" aria-label="All-time records"></section>
 <section id="explore" class="explore" aria-labelledby="explore-title">
 <h2 id="explore-title">Explore the games</h2>
-<p class="helper">Pick a metric, narrow it down, then tap a point or choose a date from the table.</p>
 <div class="panel">
 <div class="filters" aria-label="Chart filters">
 <label>Metric<select id="metric"></select></label>

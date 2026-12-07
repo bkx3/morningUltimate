@@ -1,0 +1,234 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Seasonal comparison · Morning Ultimate</title>
+<link rel="stylesheet" href="./lab.css">
+<style>
+.season { max-width: 64rem; }
+.season h1 { margin: 1.5rem 0 1rem; line-height: 1.05; font-size: clamp(2rem,5vw,3.7rem); letter-spacing: -.05em; }
+.season .controls, .season .sample, .season .layers { display:flex; gap:.6rem 1.1rem; align-items:center; flex-wrap:wrap; }
+.season .controls { justify-content:space-between; }
+.season .layers { margin:.65rem 0 1rem; padding:0; border:0; }
+.season .layers label { display:inline-flex; min-height:2.55rem; gap:.4rem; align-items:center; cursor:pointer; font-size:.88rem; }
+.season input[type=checkbox] { accent-color: var(--ink); width:1rem; height:1rem; }
+.season .legend-mark { width:.6rem; height:.6rem; display:inline-block; flex:none; }
+.season .start-mark { background:var(--red); border-radius:50%; }
+.season .end-mark { border:1.5px solid var(--ink); border-radius:50%; }
+.season .median-mark { border-top:2px dashed var(--muted); width:1rem; height:0; }
+.season .band-mark { width:.95rem; background:var(--band); }
+.season { --band:#dce6ed; }
+@media(prefers-color-scheme:dark){ .season { --band:#334954; } }
+.season .plot { margin:.5rem 0; padding:.8rem .6rem .25rem; background:var(--surface); border:1px solid var(--edge); border-radius:.45rem; }
+.season .axis-title { margin:0 .5rem; font-size:.87rem; color:var(--muted); }
+.season svg { width:100%; height:clamp(225px,34vw,340px); display:block; touch-action:pan-y; }
+.season svg:focus-visible { outline:2px solid var(--ink); outline-offset:1px; }
+.season .grid { stroke:var(--edge); stroke-width:.8; }
+.season .band { fill:var(--band); }
+.season .median { fill:none; stroke:var(--muted); stroke-width:1.5; stroke-dasharray:5 4; }
+.season .first { fill:var(--red); }
+.season .last { fill:none; stroke:var(--ink); stroke-width:1.3; }
+.season .cursor { stroke:var(--ink); stroke-width:1; stroke-dasharray:2 3; opacity:.52; }
+.season .ring { fill:none; stroke:var(--ink); stroke-width:1.4; }
+.season svg text { fill:var(--muted); font:11px system-ui,sans-serif; }
+.season .sample { min-height:3rem; margin-top:.8rem; }
+.season .sample a { margin-left:auto; }
+.season .values { margin:.25rem 0 .6rem; font-size:clamp(1.05rem,2.3vw,1.4rem); font-weight:650; font-variant-numeric:tabular-nums; }
+.season .context, .season details { color:var(--muted); font-size:.9rem; }
+.season .context { margin:.25rem 0; min-height:1.4em; }
+.season details { margin-top:1.5rem; max-width:76ch; }
+.season summary { cursor:pointer; color:var(--ink); }
+.season [hidden] { display:none!important; }
+.season .sr { position:absolute; width:1px; height:1px; padding:0; overflow:hidden; clip:rect(0,0,0,0); white-space:nowrap; }
+</style>
+</head>
+<body><main class="season">
+<nav><a href="./">← Chart previews</a></nav>
+<h1>Seasonal comparison</h1>
+<p id="status" role="status">Loading the archive…</p>
+<section id="explorer" hidden aria-label="Seasonal temperature chart">
+<div class="controls">
+<label>Year <select id="year"></select></label>
+<button type="button" id="largest">Largest departure from median</button>
+</div>
+<fieldset class="layers"><legend class="sr">Temperature layers</legend>
+<label><input id="first" type="checkbox" checked><i aria-hidden="true" class="legend-mark start-mark"></i>First pull</label>
+<label><input id="last" type="checkbox"><i aria-hidden="true" class="legend-mark end-mark"></i>8 a.m.</label>
+<label><input id="median" type="checkbox" checked><i aria-hidden="true" class="legend-mark median-mark"></i>7 a.m. median</label>
+<label><input id="band" type="checkbox" checked><i aria-hidden="true" class="legend-mark band-mark"></i>7 a.m. middle 80%</label>
+</fieldset>
+<div class="plot">
+<p class="axis-title">Temperature (°F)</p>
+<svg id="plot" tabindex="0" role="img" aria-label="Temperatures by date and seasonal reference" aria-describedby="keys"></svg>
+</div>
+<p id="keys" class="sr">Use the left and right arrow keys for adjacent archive mornings, or choose a date below.</p>
+<div class="sample">
+<label>Date <select id="date"></select></label>
+<a id="archiveLink" href="../hall-of-fame/">Open in archive</a>
+</div>
+<p class="values" id="values"></p>
+<p id="spoken" class="sr" aria-live="polite"></p>
+<p class="context" id="context"></p>
+<details><summary>How the reference is calculated</summary>
+<p>For each plotted morning, the reference uses 7 a.m. ERA5 readings within seven calendar days either side of that month and day across all other archive years. The line is their median. The band covers the 10th to 90th percentiles. It describes first-pull temperatures only.</p>
+<p>Each archive morning counts once. A reference requires at least 30 readings from five other years. Dates follow the archive’s schedule baseline. This view uses comparable modeled ERA5 temperatures throughout, so dates with only an alternate model are omitted.</p>
+</details>
+</section>
+</main>
+<script type="module">
+const byId = id => document.getElementById(id);
+const plot = byId('plot'), yearSelect = byId('year'), dateSelect = byId('date');
+const layers = ['first','last','median','band'].map(byId);
+const dayMs = 86400000, svgNS = 'http://www.w3.org/2000/svg';
+const dateLabel = new Intl.DateTimeFormat('en-US',{month:'short',day:'numeric',weekday:'short',timeZone:'UTC'});
+const monthLabel = new Intl.DateTimeFormat('en-US',{month:'short',timeZone:'UTC'});
+const scoreFormat = new Intl.NumberFormat('en-US',{maximumFractionDigits:1});
+let archive = [], rows = [], references = [], year, selected = 0, preview = null, geometry, cursor, ring;
+let low, high;
+
+function seasonDay(iso) {
+  // A leap-year template keeps March 1 aligned across leap and ordinary years.
+  return (Date.parse('2000-'+iso.slice(5)+'T00:00:00Z')-Date.UTC(2000,0,1))/dayMs;
+}
+function quantile(sorted, fraction) {
+  const position = (sorted.length-1)*fraction, left = Math.floor(position);
+  return sorted[left]+(sorted[Math.ceil(position)]-sorted[left])*(position-left);
+}
+function seasonalReference(day, otherYears) {
+  const values = [], years = new Set();
+  for (const morning of otherYears) {
+    const distance = Math.abs(morning.day-day);
+    if (Math.min(distance,366-distance)>7) continue;
+    values.push(morning.first); years.add(morning.year);
+  }
+  if (values.length < 30 || years.size < 5) return null;
+  values.sort((a,b)=>a-b);
+  return {lower:quantile(values,.1), median:quantile(values,.5), upper:quantile(values,.9), n:values.length};
+}
+function svgNode(name, attrs, parent=plot) {
+  const node = document.createElementNS(svgNS,name);
+  for (const [key,value] of Object.entries(attrs)) node.setAttribute(key,value);
+  parent.append(node); return node;
+}
+function svgText(content,attrs) { svgNode('text',attrs).textContent=content; }
+function openYear(next) {
+  year=next;
+  const others=archive.filter(row=>row.year!==year);
+  rows=archive.filter(row=>row.year===year);
+  references=rows.map(row=>seasonalReference(row.day,others));
+  selected=rows.length-1; preview=null;
+  dateSelect.replaceChildren(...rows.map((row,i)=>new Option(dateLabel.format(row.t),String(i))));
+  dateSelect.value=String(selected);
+  byId('largest').disabled=references.every(ref=>!ref);
+  draw();
+}
+function renderSelection() {
+  const index=preview??selected, row=rows[index], ref=references[index];
+  const active=layers.some(input=>input.checked);
+  cursor.setAttribute('visibility',active?'visible':'hidden');
+  cursor.setAttribute('x1',geometry.x(row.t)); cursor.setAttribute('x2',geometry.x(row.t));
+  ring.setAttribute('visibility',byId('first').checked?'visible':'hidden');
+  ring.setAttribute('cx',geometry.x(row.t)); ring.setAttribute('cy',geometry.y(row.first));
+  dateSelect.value=String(index);
+  const numbers=['First pull '+scoreFormat.format(row.first)+'°F'];
+  if (byId('last').checked && row.last!==null) numbers.push('8 a.m. '+scoreFormat.format(row.last)+'°F');
+  byId('values').textContent=numbers.join(' · ');
+  if (ref) {
+    const delta=Math.round((row.first-ref.median)*10)/10;
+    const departure=Math.abs(delta)<.5?'Near the seasonal median':Math.round(Math.abs(delta))+'°F '+(delta>0?'warmer':'cooler')+' than the seasonal median';
+    byId('context').textContent=departure+' · Middle 80%: '+Math.round(ref.lower)+'–'+Math.round(ref.upper)+'°F';
+  } else byId('context').textContent='Too few comparable mornings for a seasonal reference.';
+  byId('archiveLink').href='../hall-of-fame/?metric=firstPull&year='+year+'&date='+row.iso+'#explore';
+}
+function draw() {
+  if (!rows.length) return;
+  const box=plot.getBoundingClientRect(), w=Math.max(160,box.width), h=Math.max(160,box.height);
+  const left=32,right=w-10,top=13,bottom=h-29;
+  const start=Date.UTC(year,0,1), end=Date.UTC(year,11,31);
+  const x=t=>left+(t-start)/(end-start)*(right-left), y=f=>bottom-(f-low)/(high-low)*(bottom-top);
+  geometry={x,y};
+  plot.setAttribute('viewBox',`0 0 ${w} ${h}`); plot.replaceChildren();
+  for (let f=low;f<=high;f+=10) {
+    svgNode('line',{x1:left,x2:right,y1:y(f),y2:y(f),class:'grid'});
+    svgText(f,{x:left-6,y:y(f)+4,'text-anchor':'end'});
+  }
+  for(let month=0;month<12;month+=w<600?2:1) {
+    const t=Date.UTC(year,month,1);svgText(monthLabel.format(t),{x:x(t),y:bottom+19});
+  }
+  let segment=[];
+  function paintSegment() {
+    if (!segment.length) return;
+    const coords=(points,key)=>points.map(i=>x(rows[i].t).toFixed(2)+','+y(references[i][key]).toFixed(2)).join(' ');
+    if (byId('band').checked) svgNode('polygon',{points:coords(segment,'upper')+' '+coords([...segment].reverse(),'lower'),class:'band'});
+    if (byId('median').checked) svgNode('polyline',{points:coords(segment,'median'),class:'median'});
+    segment=[];
+  }
+  for(let i=0;i<rows.length;i++) {
+    if (!references[i] || (i && rows[i].t-rows[i-1].t>8*dayMs)) paintSegment();
+    if (references[i]) segment.push(i);
+  }
+  paintSegment();
+  for (const row of rows) {
+    if (byId('last').checked && row.last!==null) svgNode('circle',{cx:x(row.t),cy:y(row.last),r:3.1,class:'last'});
+    if (byId('first').checked) svgNode('circle',{cx:x(row.t),cy:y(row.first),r:2.55,class:'first'});
+  }
+  if(!layers.some(input=>input.checked)) svgText('Select a layer',{x:(left+right)/2,y:(top+bottom)/2,'text-anchor':'middle'});
+  cursor=svgNode('line',{y1:top,y2:bottom,class:'cursor'});
+  ring=svgNode('circle',{r:5.2,class:'ring'});
+  renderSelection();
+}
+function nearest(event) {
+  const x=event.clientX-plot.getBoundingClientRect().left;
+  let match=0;
+  for (let i=1;i<rows.length;i++) if(Math.abs(geometry.x(rows[i].t)-x)<Math.abs(geometry.x(rows[match].t)-x))match=i;
+  const tolerance=Math.max(3,Math.abs(geometry.x(rows[match].t+4*dayMs)-geometry.x(rows[match].t)));
+  return Math.abs(geometry.x(rows[match].t)-x)<=tolerance?match:null;
+}
+function pick(index) {
+  if(index===null)return;
+  selected=Math.max(0,Math.min(rows.length-1,index));preview=null;renderSelection();
+  byId('spoken').textContent=dateLabel.format(rows[selected].t)+'. '+byId('values').textContent+'. '+byId('context').textContent;
+}
+yearSelect.addEventListener('change',()=>openYear(Number(yearSelect.value)));
+dateSelect.addEventListener('change',()=>pick(Number(dateSelect.value)));
+for(const layer of layers) layer.addEventListener('change',draw);
+byId('largest').addEventListener('click',()=>{
+  let best=-1, magnitude=-1;
+  for(let i=0;i<rows.length;i++){
+    if(!references[i])continue;
+    const difference=Math.abs(rows[i].first-references[i].median);
+    if(difference>magnitude){best=i;magnitude=difference;}
+  }
+  if(best>=0)pick(best);
+});
+plot.addEventListener('pointermove',event=>{
+  if(event.pointerType!=='mouse'||!rows.length)return;
+  const next=nearest(event); if(preview!==next){preview=next;renderSelection();}
+});
+plot.addEventListener('pointerleave',()=>{if(preview!==null){preview=null;renderSelection();}});
+plot.addEventListener('click',event=>pick(nearest(event)));
+plot.addEventListener('keydown',event=>{
+  const jumps={ArrowLeft:selected-1,ArrowRight:selected+1,Home:0,End:rows.length-1};
+  if(Object.hasOwn(jumps,event.key)){event.preventDefault();pick(jumps[event.key]);}
+});
+try {
+  const response=await fetch('../hall-of-fame/games.json');
+  if(!response.ok)throw new Error('Archive unavailable');
+  archive=(await response.json()).filter(row=>!row[11]&&Number.isFinite(row[8])).map(row=>({
+    iso:row[0],year:Number(row[0].slice(0,4)),t:Date.parse(row[0]+'T00:00:00Z'),day:seasonDay(row[0]),first:row[8],last:Number.isFinite(row[9])?row[9]:null
+  }));
+  if (!archive.length)throw new Error('Archive empty');
+  const temps=archive.flatMap(row=>row.last===null?[row.first]:[row.first,row.last]);
+  low=Math.floor(Math.min(...temps)/10)*10;
+  high=Math.max(low+10,Math.ceil(Math.max(...temps)/10)*10);
+  const years=[...new Set(archive.map(row=>row.year))].sort((a,b)=>b-a);
+  yearSelect.replaceChildren(...years.map(y=>new Option(y,y)));
+  byId('explorer').hidden=false;byId('status').hidden=true;
+  openYear(years[0]);new ResizeObserver(draw).observe(plot);
+} catch {
+  byId('status').hidden=false;byId('status').textContent='The temperature archive could not be loaded.';
+}
+</script>
+</body></html>

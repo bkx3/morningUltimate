@@ -1,0 +1,219 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Weather calendar · Morning Ultimate</title>
+<link rel="stylesheet" href="./lab.css">
+<style>
+:root {
+  color-scheme:light dark;
+  --cell:#eef0f1; --cold:#c4d8e4; --cool:#e0e8ed; --mild:#eedcc9; --warm:#d9ab8c;
+  --day-ink:#222a30; --rain-mark:#205780; --gust-mark:#673d57;
+}
+@media(prefers-color-scheme:dark) {
+  :root {--cell:#30363b;--cold:#3c627c;--cool:#374955;--mild:#5b4a3e;--warm:#79543e;
+    --day-ink:#fff;--rain-mark:#bee1ff;--gust-mark:#ffd2e4}
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper,#f6f7f8);color:var(--ink,#202429);font:1rem/1.45 system-ui,sans-serif}
+main{width:min(1120px,calc(100% - 2rem));margin:auto;padding:1.4rem 0 2rem}
+h1{font-size:clamp(2rem,5vw,3.65rem);line-height:1.05;letter-spacing:-.045em;margin:1.15rem 0 .8rem}
+a{color:inherit;text-underline-offset:.2em}
+.controls,.layers,.legend,.readings,.marks{display:flex;flex-wrap:wrap;align-items:center}
+.controls{gap:.65rem 1.2rem;margin:1rem 0}
+.controls label{display:inline-flex;align-items:center;gap:.4rem}
+.controls select{font:inherit;color:inherit;background:var(--surface,#fff);border:1px solid var(--edge,#b9c0c6);border-radius:.3rem;padding:.45rem}
+.layers{gap:.3rem .8rem;min-width:0;margin:0;padding:0;border:0}
+.layers legend{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+.layers label{cursor:pointer;min-height:32px}
+.layers input{accent-color:var(--red,#973d31);width:1rem;height:1rem;margin:0}
+.legend{gap:.4rem .85rem;font-size:.79rem;color:var(--muted,#59616a);margin:.65rem 0 .85rem}
+.legend span,.legend-group{display:inline-flex;align-items:center;gap:.3rem}
+.legend-group{flex-wrap:wrap;gap:.3rem .65rem}
+[hidden]{display:none!important}
+.key{display:inline-block;width:.8rem;height:.8rem;background:var(--cell);border-radius:2px}
+.t0{background:var(--cold)} .t1{background:var(--cool)} .t2{background:var(--mild)} .t3{background:var(--warm)}
+.rain,.gust,.out{display:inline-block;flex:none}
+.rain{height:4px;width:4px;border-radius:50%;background:var(--rain-mark)}
+.gust{width:7px;height:4px;border-top:1.5px solid var(--gust-mark);border-bottom:1.5px solid var(--gust-mark);transform:skew(-22deg)}
+.out{height:.8rem;width:.8rem;border:1px dashed var(--muted,#59616a);border-radius:2px}
+.inspector{position:sticky;top:0;z-index:2;display:flex;align-items:baseline;justify-content:space-between;flex-wrap:wrap;gap:.2rem 1rem;padding:.65rem .8rem;background:var(--surface,#fff);border:1px solid var(--edge,#c7ccd1);border-radius:.4rem;font-variant-numeric:tabular-nums}
+.inspector>strong{font-size:.98rem}
+.readings{gap:.15rem .9rem;font-size:.85rem}
+.readings span{white-space:nowrap}.readings .missing{white-space:normal}
+.months{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,225px),1fr));gap:1.4rem 1.25rem;margin-top:1.3rem}
+.month{min-width:0}
+.month h2{font-size:1.04rem;margin:0 0 .45rem}
+.month-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:2px}
+.weekday{color:var(--muted,#59616a);text-align:center;font-size:.67rem;line-height:1.35}
+.date{position:relative;min-height:28px;display:grid;place-items:center;font:normal .78rem/1 system-ui,sans-serif;font-variant-numeric:tabular-nums;padding:0;border:0;border-radius:3px}
+button.date{scroll-margin-block:7rem;appearance:none;color:var(--day-ink);cursor:pointer;min-width:0;width:100%;box-shadow:none}
+button.date:hover{outline:1px solid var(--ink,#202429);outline-offset:-1px}
+button.date[aria-pressed=true]{outline:2px solid var(--ink,#202429);outline-offset:-2px;font-weight:750}
+button.date:focus-visible{outline:2px solid var(--ink,#202429);outline-offset:1px;z-index:1}
+.recorded{background:var(--cell)}
+.recorded.t0{background:var(--cold)}.recorded.t1{background:var(--cool)}.recorded.t2{background:var(--mild)}.recorded.t3{background:var(--warm)}
+.date.excluded{background:transparent;color:var(--muted,#59616a);border:1px dashed var(--muted,#59616a)}
+.ordinary-sample{font-size:.7rem;font-style:normal;color:var(--muted,#59616a)}
+.ordinary{color:var(--muted,#59616a);opacity:.65}
+.marks{position:absolute;justify-content:center;gap:2px;bottom:3px;left:0;right:0}
+.explore{font-size:.83rem}.foot{font-size:.8rem;color:var(--muted,#59616a);margin-top:1.4rem}
+@media(max-width:550px){main{width:calc(100% - 1.3rem)}.months{grid-template-columns:repeat(2,minmax(0,1fr));gap:1rem .55rem}.month-grid{gap:1px}.date{font-size:.7rem;min-height:26px}.inspector{gap:.15rem;display:block}.readings{font-size:.76rem;column-gap:.65rem}.inspector .explore{font-size:.76rem}.controls{gap:.25rem .7rem}.weekday{font-size:.62rem}}
+@media(max-width:380px){.months{grid-template-columns:1fr}.date{min-height:30px}}
+</style>
+</head>
+<body><main>
+<nav><a href="./">← Chart previews</a></nav>
+<h1>Weather calendar</h1>
+<div class="controls">
+<label>Year <select id="year" disabled></select></label>
+<fieldset class="layers"><legend>Weather layers</legend>
+<label><input id="temp" type="checkbox" checked>7 a.m. temperature</label>
+<label><input id="rain" type="checkbox" checked>Rain</label>
+<label><input id="gust" type="checkbox">Gusts</label>
+</fieldset>
+</div>
+<div class="legend" aria-label="Calendar key">
+<div class="legend-group" id="tempKey"><span><i class="key t0"></i>&lt;50°F</span><span><i class="key t1"></i>50 to &lt;55°F</span><span><i class="key t2"></i>55 to &lt;60°F</span><span><i class="key t3"></i>60°F+</span></div>
+<span id="plainKey" hidden><i class="key"></i>Archive morning</span>
+<span id="rainKey"><i class="rain"></i>Rain &gt;0 mm</span>
+<span id="gustKey" hidden><i class="gust"></i>Gust ≥20 mph</span>
+<span><i class="ordinary-sample" aria-hidden="true">12</i>No archive entry</span>
+<span id="excludedKey" hidden><i class="out"></i>Excluded date</span>
+</div>
+<div id="inspector" class="inspector" role="status" aria-live="polite"><strong id="selectedDate">Loading calendar…</strong><div id="readings" class="readings"></div></div>
+<section id="months" class="months" aria-label="Calendar months"></section>
+<p class="foot"><a href="../hall-of-fame/">Explore the full archive</a></p>
+<script>
+"use strict";
+const element = id => document.getElementById(id);
+const year = element("year");
+const months = element("months");
+const weekdayNames = ["M","T","W","T","F","S","S"];
+const dayFormat = new Intl.DateTimeFormat("en-US",{weekday:"short", month:"short", day:"numeric", year:"numeric", timeZone:"UTC"});
+const monthFormat = new Intl.DateTimeFormat("en-US",{month:"long",timeZone:"UTC"});
+const numbers = new Intl.NumberFormat("en-US",{maximumFractionDigits:2});
+const rows = new Map();
+const exclusions = new Map();
+const extras = new Map();
+const dayMs = 86400000;
+let selected = "";
+let activeDates = [];
+let buttons = new Map();
+function localDate(iso){return new Date(iso+"T00:00:00Z")}
+function isoDay(date){return date.toISOString().slice(0,10)}
+function reading(value,unit){return value == null ? "Unavailable" : numbers.format(value)+unit}
+function addSpan(parent,text,cls){
+  const span = document.createElement("span"); span.textContent=text;
+  if(cls)span.className=cls;
+  parent.append(span); return span;
+}
+function selectDate(iso, focus=false){
+  if(!buttons.has(iso))return;
+  const previous=buttons.get(selected);
+  if(previous){previous.tabIndex=-1;previous.setAttribute("aria-pressed","false")}
+  selected=iso;
+  const current=buttons.get(iso);
+  current.tabIndex=0;current.setAttribute("aria-pressed","true");
+  if(focus)current.focus();
+  element("selectedDate").textContent=dayFormat.format(localDate(iso));
+  const out=element("readings");out.replaceChildren();
+  const row=rows.get(iso);
+  if(!row){addSpan(out,exclusions.get(iso),"missing");return}
+  addSpan(out,"First pull "+reading(row[8],"°F"));
+  addSpan(out,"Rain "+reading(row[6]," mm"));
+  addSpan(out,"Gust "+reading(row[4]," mph"));
+  if(row[10])addSpan(out,"Sunrise "+row[10].slice(0,5).replace(/^0/,"")+" a.m. PT");
+  if(extras.has(iso))addSpan(out,extras.get(iso));
+  const link=document.createElement("a");
+  link.className="explore";link.href="../hall-of-fame/?year="+iso.slice(0,4)+"&date="+iso+"#explore";
+  link.textContent="Game details";out.append(link);
+}
+function layers(){
+  const temp=element("temp").checked, rain=element("rain").checked, gust=element("gust").checked;
+  element("tempKey").hidden=!temp;element("plainKey").hidden=temp;
+  element("rainKey").hidden=!rain;element("gustKey").hidden=!gust;
+  for(const [iso,button] of buttons){
+    const r=rows.get(iso);if(!r)continue;
+    const t=r[8];
+    button.className="date recorded";
+    if(temp && t != null)button.classList.add(t<50?"t0":t<55?"t1":t<60?"t2":"t3");
+    const marks=button.querySelector(".marks");marks.replaceChildren();
+    if(rain&&r[6]>0)addSpan(marks,"","rain");
+    if(gust&&r[4]>=20)addSpan(marks,"","gust");
+  }
+}
+function drawYear(){
+  const y=Number(year.value), fragment=document.createDocumentFragment();
+  buttons=new Map();
+  for(let m=0;m<12;m++){
+    const first=new Date(Date.UTC(y,m,1)), last=new Date(Date.UTC(y,m+1,0));
+    const section=document.createElement("section");section.className="month";
+    const title=document.createElement("h2");title.textContent=monthFormat.format(first);
+    const grid=document.createElement("div");grid.className="month-grid";
+    for(const wd of weekdayNames){const head=addSpan(grid,wd,"weekday");head.setAttribute("aria-hidden","true")}
+    for(let n=0;n<(first.getUTCDay()+6)%7;n++)addSpan(grid,"");
+    for(let d=1;d<=last.getUTCDate();d++){
+      const date=new Date(Date.UTC(y,m,d)), iso=isoDay(date);
+      const r=rows.get(iso), exclusion=exclusions.get(iso);
+      if(!r&&!exclusion){const n=addSpan(grid,String(d),"date ordinary");n.setAttribute("aria-hidden","true");continue}
+      const b=document.createElement("button");b.type="button";b.tabIndex=-1;b.dataset.date=iso;
+      b.className=r?"date recorded":"date excluded";b.setAttribute("aria-pressed","false");
+      const summary = r
+        ? dayFormat.format(date)+", first pull "+reading(r[8],"°F")+", rain "+reading(r[6]," mm")+", gust "+reading(r[4]," mph")
+        : dayFormat.format(date)+", "+exclusion;
+      b.title=summary;b.setAttribute("aria-label",summary);b.textContent=String(d);
+      if(r)addSpan(b,"","marks").setAttribute("aria-hidden","true");
+      grid.append(b);buttons.set(iso,b);
+    }
+    section.append(title,grid);fragment.append(section);
+  }
+  months.replaceChildren(fragment);
+  activeDates=[...buttons.keys()];
+  element("excludedKey").hidden=!activeDates.some(d=>exclusions.has(d));
+  layers();
+  const preferred=activeDates.filter(d=>rows.has(d)).at(-1);
+  selectDate(buttons.has(selected)?selected:preferred);
+}
+months.addEventListener("click",event=>{
+  const day=event.target.closest("button[data-date]"); if(day)selectDate(day.dataset.date);
+});
+months.addEventListener("keydown",event=>{
+  const day=event.target.closest("button[data-date]");if(!day)return;
+  const index=activeDates.indexOf(day.dataset.date),dir={ArrowLeft:-1,ArrowRight:1}[event.key];
+  let next;
+  if(dir)next=activeDates[index+dir];
+  else if(["ArrowDown","ArrowUp"].includes(event.key)){
+    const days=event.key==="ArrowDown"?7:-7;
+    const target=isoDay(new Date(+localDate(day.dataset.date)+dayMs*days));
+    next=event.key==="ArrowDown"?activeDates.find(d=>d>=target):activeDates.findLast(d=>d<=target);
+  }else if(event.key==="Home")next=activeDates[0];
+  else if(event.key==="End")next=activeDates.at(-1);
+  else return;
+  event.preventDefault();if(next)selectDate(next,true);
+});
+for(const id of ["temp","rain","gust"])element(id).addEventListener("change",layers);
+year.addEventListener("change",drawYear);
+async function load(){
+  const [archive,exceptions]=await Promise.all(["../hall-of-fame/games.json","../../data/archive/schedule-exceptions.json"].map(async url=>{
+    const response=await fetch(url);if(!response.ok)throw new Error("Archive unavailable");return response.json();
+  }));
+  for(const row of archive)rows.set(row[0],row);
+  for(const e of exceptions.cancellations)exclusions.set(e.date,"Game cancelled");
+  for(const e of exceptions.outOfWindow)exclusions.set(e.date,e.occasion+" · "+Number(e.start.slice(0,2))+" a.m. start, outside the game-hour archive");
+  for(const e of exceptions.extraGames)extras.set(e.date,e.occasion+(e.status==="announced"?" · announced":" · confirmed played"));
+  for(const pause of exceptions.pauses){
+    for(let t=+localDate(pause.start);t<=+localDate(pause.end);t+=dayMs){
+      const d=new Date(t);
+      if(exceptions.weekdays.includes(d.getUTCDay()))exclusions.set(isoDay(d),pause.reason);
+    }
+  }
+  const years=[...new Set(archive.map(r=>r[0].slice(0,4)))].sort().reverse();
+  for(const y of years)year.add(new Option(y,y));
+  year.value=years[0];year.disabled=false;drawYear();
+}
+load().catch(()=>{element("selectedDate").textContent="The calendar couldn’t load. Refresh to try again."});
+</script>
+</main></body></html>

@@ -1,0 +1,34 @@
+:root {
+  color-scheme: light dark;
+  --paper: #f6f7f8;
+  --surface: #fff;
+  --ink: #202327;
+  --muted: #575f69;
+  --edge: #cbd0d6;
+  --red: #b33830;
+  --sun: #916c48;
+  --wind: #41756e;
+  --rain: #46678e;
+  font: 16px/1.5 system-ui, -apple-system, sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --paper: #15171b;
+    --surface: #20242a;
+    --ink: #f3f4f5;
+    --muted: #b4bcc6;
+    --edge: #454e5a;
+    --red: #f09a91;
+    --sun: #c7a683;
+    --wind: #8fc0b4;
+    --rain: #9ebee4;
+  }
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--paper); color: var(--ink); }
+main { width: min(1120px, 100% - 2rem); margin: 0 auto; padding: 1.5rem 0 3rem; }
+a { color: var(--ink); text-underline-offset: .18em; }
+button, select, input { font: inherit; color: inherit; }
+button, select { background: var(--surface); border: 1px solid var(--edge); border-radius: .35rem; padding: .4rem .6rem; }
+button { cursor: pointer; }
+:focus-visible { outline: 3px solid var(--red); outline-offset: 3px; }

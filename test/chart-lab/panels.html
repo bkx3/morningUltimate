@@ -1,0 +1,301 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Aligned panels · Morning Ultimate</title>
+<link rel="stylesheet" href="./lab.css">
+<style>
+  main { width: min(100% - 2rem, 65rem); margin-inline: auto; padding-block: 1.5rem 3rem }
+  h1 { margin: 1.2rem 0 1rem }
+  .toolbar, .layers, .date-picker, .strip-header { display:flex; align-items:center; flex-wrap:wrap; gap:.5rem .8rem }
+  .toolbar { justify-content:space-between }
+  .year-control { display:flex; gap:.5rem; align-items:center }
+  .layers { padding:0; border:0; margin:1rem 0; gap:.35rem .5rem }
+  .layers label { display:inline-flex; align-items:center; gap:.32rem; min-height:38px; padding:0 .5rem; border:1px solid var(--edge); border-radius:.3rem; cursor:pointer }
+  .layers input { accent-color:var(--ink); width:1rem; height:1rem; margin:0 }
+  .date-picker { gap:.4rem }
+  .date-picker .date-readout { font-variant-numeric:tabular-nums; min-width:10.5rem; text-align:center }
+  .date-picker button { min-width:40px; min-height:40px }
+  .plot { border:1px solid var(--edge); border-radius:.5rem; background:var(--surface); padding:.2rem .75rem .4rem }
+  .plot:focus-visible, .layers label:focus-within { outline:2px solid var(--ink); outline-offset:2px }
+  .strip { padding-top:.7rem }
+  .strip + .strip { border-top:1px solid var(--edge) }
+  .strip-header { justify-content:space-between; min-height:1.8rem; line-height:1.35 }
+  .strip-header h2 { font-size:.95rem; margin:0 }
+  .unit, .summary, .jump { font-size:.83rem; color:var(--muted) }
+  .unit { font-weight:400; margin-inline-start:.3em }
+  .summary { font-variant-numeric:tabular-nums; color:var(--ink) }
+  canvas { width:100%; display:block }
+  .strip canvas { height:104px; touch-action:pan-y; cursor:crosshair }
+  #months { height:26px }
+  #empty { padding:1.3rem .4rem; margin:0 }
+  .jump { margin:.8rem 0 }
+  .sr-only { position:absolute; width:1px; height:1px; padding:0; margin:-1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap }
+  [hidden] { display:none !important }
+  @media(max-width:520px) {
+    main { width:calc(100% - 1.25rem) }
+    .plot { padding-inline:.45rem }
+    .date-picker .date-readout { min-width:8.3rem; font-size:.85rem }
+    .date-picker { gap:.1rem }
+    .strip-header { gap:.2rem .5rem }
+    .strip canvas { height:96px }
+  }
+</style>
+</head>
+<body>
+<main>
+  <a href="./">← Chart previews</a>
+  <h1>Aligned panels</h1>
+  <div class="toolbar">
+    <label class="year-control">Year <select id="year" disabled></select></label>
+    <div class="date-picker" aria-label="Archive date">
+      <button id="prev" aria-label="Previous archive date" disabled>←</button>
+      <span class="date-readout" id="date">Loading…</span>
+      <button id="next" aria-label="Next archive date" disabled>→</button>
+    </div>
+  </div>
+  <fieldset class="layers" id="layers" disabled>
+    <legend class="sr-only">Visible layers</legend>
+    <label><input type="checkbox" value="temp" checked> Temperature</label>
+    <label><input type="checkbox" value="sun" checked> Sunrise</label>
+    <label><input type="checkbox" value="wind"> Wind</label>
+    <label><input type="checkbox" value="gust"> Gusts</label>
+    <label><input type="checkbox" value="rain"> Rain</label>
+  </fieldset>
+  <p class="sr-only" id="keys">Use the arrow keys to inspect adjacent archive dates, or Home and End to jump to either end of the year.</p>
+  <div class="plot" id="plot" tabindex="0" role="group" aria-label="Weather by archive date" aria-describedby="keys">
+    <div id="strips"></div>
+    <canvas id="months" aria-hidden="true"></canvas>
+    <p id="empty" hidden>Choose a layer to plot.</p>
+  </div>
+  <p class="jump"><a id="open-date" hidden>Open this date in the archive →</a></p>
+  <p class="sr-only" id="announcement" role="status"></p>
+</main>
+<script type="module">
+const $ = id => document.getElementById(id);
+const day = 86_400_000;
+const dateFormat = new Intl.DateTimeFormat("en-US", {weekday:"short", month:"short", day:"numeric", year:"numeric", timeZone:"UTC"});
+const monthFormat = new Intl.DateTimeFormat("en-US", {month:"short", timeZone:"UTC"});
+const numbers = new Intl.NumberFormat("en-US", {maximumFractionDigits:1});
+const tracks = [
+  {key:"temp", label:"First-pull temperature", unit:"°F", bounds:[30, 80], ticks:[40, 60, 80], ink:"--red"},
+  {key:"sun", label:"Sunrise", unit:"a.m. Pacific", bounds:[480, 330], ticks:[330, 390, 450, 480], ink:"--sun"},
+  {key:"air", label:"Wind", unit:"mph", ink:"--wind"},
+  {key:"rain", label:"Precipitation", unit:"mm", bounds:[0, 8], ticks:[0, 4, 8], ink:"--rain"}
+];
+let archive = [], rows = [], active = [], selected = 0, hover = null;
+let start, end, visible = new Set(), raf = 0, pointerOrigin = null;
+const clockLabel = minutes => {
+  const minute = Math.floor(minutes);
+  return Math.floor(minute / 60) + ":" + String(minute % 60).padStart(2,"0");
+};
+function readMinutes(clock) {
+  if (!clock) return null;
+  const [h,m,s] = clock.split(":").map(Number);
+  return h * 60 + m + (s || 0) / 60;
+}
+function yearChanged() {
+  const year = Number($("year").value);
+  start = Date.UTC(year, 0, 1); end = Date.UTC(year + 1, 0, 1) - day;
+  rows = archive.filter(row => row.t >= start && row.t <= end);
+  selected = rows.length - 1; hover = null;
+  rebuild();
+}
+function rebuild() {
+  visible = new Set([...$("layers").querySelectorAll("input:checked")].map(el => el.value));
+  active = tracks.filter(track => track.key === "air" ? visible.has("wind") || visible.has("gust") : visible.has(track.key));
+  const strips = active.map(track => {
+    const article = document.createElement("section");
+    article.className = "strip";
+    const head = document.createElement("div"); head.className = "strip-header";
+    const title = document.createElement("h2");
+    let label = track.label;
+    if (track.key === "air") label = visible.has("wind") ? (visible.has("gust") ? "Wind and gusts" : "Sustained wind") : "Sampled gust";
+    title.textContent = label;
+    const unit = document.createElement("span"); unit.className = "unit"; unit.textContent = track.unit; title.append(unit);
+    const summary = document.createElement("span"); summary.className = "summary"; summary.id = track.key + "-value";
+    const canvas = document.createElement("canvas"); canvas.id = track.key + "-plot"; canvas.setAttribute("aria-hidden", "true");
+    head.append(title, summary); article.append(head, canvas);
+    return article;
+  });
+  $("strips").replaceChildren(...strips);
+  $("months").hidden = !active.length;
+  $("empty").hidden = Boolean(active.length);
+  update();
+}
+const left = 42, right = 12;
+function setup(canvas) {
+  const w = canvas.clientWidth, h = canvas.clientHeight, ratio = Math.min(window.devicePixelRatio || 1, 2);
+  if (canvas.width !== Math.round(w * ratio) || canvas.height !== Math.round(h * ratio)) {
+    canvas.width = Math.round(w * ratio); canvas.height = Math.round(h * ratio);
+  }
+  const ctx = canvas.getContext("2d");
+  ctx.setTransform(ratio, 0, 0, ratio, 0, 0); ctx.clearRect(0,0,w,h);
+  ctx.font = "11px system-ui"; ctx.textBaseline = "middle";
+  return {ctx, w, h, x: t => left + (t - start) / (end - start) * (w - left - right)};
+}
+function draw() {
+  raf = 0;
+  if (!active.length) return;
+  const styles = getComputedStyle(document.documentElement);
+  const color = name => styles.getPropertyValue(name).trim();
+  const focus = hover || {t: rows[selected].t, row:rows[selected]};
+  const month = setup($("months"));
+  month.ctx.fillStyle = color("--muted");
+  for (let m=0; m<12; m += month.w < 550 ? 3 : 1) {
+    const date = Date.UTC(Number($("year").value), m, 1);
+    month.ctx.fillText(monthFormat.format(date),month.x(date),12);
+  }
+  for (const track of active) {
+    const {ctx,w,h,x} = setup($(track.key + "-plot"));
+    let bounds = track.bounds, ticks = track.ticks;
+    if (track.key === "air") {
+      const columns = ["wind","gust"].filter(k => visible.has(k));
+      const max = Math.max(10, ...rows.flatMap(row => columns.map(k => row[k] ?? 0)));
+      const top = Math.ceil(max / 10) * 10;
+      bounds = [0, top]; ticks = [0, top / 2, top];
+    }
+    const y = v => h - 12 - (v - bounds[0]) / (bounds[1] - bounds[0]) * (h - 20);
+    ctx.textAlign = "right"; ctx.lineWidth = 1;
+    for (const tick of ticks) {
+      ctx.strokeStyle = color("--edge"); ctx.beginPath(); ctx.moveTo(left, y(tick)); ctx.lineTo(w-right, y(tick)); ctx.stroke();
+      ctx.fillStyle = color("--muted"); ctx.fillText(track.key === "sun" ? clockLabel(tick) : String(tick), left-7, y(tick));
+    }
+    if ($("year").value === "2020") {
+      const pauseX = x(Date.UTC(2020,2,18)), resumeX = x(Date.UTC(2020,7,31));
+      ctx.fillStyle = color("--muted"); ctx.globalAlpha = .08; ctx.fillRect(pauseX,8,resumeX-pauseX,h-20); ctx.globalAlpha=1;
+      if (track === active[0] && resumeX-pauseX > 65) {
+        ctx.textAlign="center"; ctx.fillText("COVID pause",(resumeX+pauseX)/2,h/2);
+      }
+    }
+    ctx.strokeStyle = color(track.ink); ctx.fillStyle = color(track.ink);
+    if (track.key === "sun") {
+      ctx.lineWidth=1.75; ctx.beginPath();
+      let last = null, lastSun = null;
+      for (const row of rows) {
+        if (row.sun == null) { last = null; continue; }
+        if (last == null || row.t - last > 4*day || Math.abs(row.sun-lastSun) > 30) ctx.moveTo(x(row.t),y(row.sun));
+        else ctx.lineTo(x(row.t),y(row.sun));
+        last = row.t; lastSun = row.sun;
+      }
+      ctx.stroke();
+    } else if (track.key === "rain") {
+      ctx.lineWidth=Math.max(1, Math.min(3, (w-left-right) / 260)); ctx.beginPath();
+      for (const row of rows) if (row.rain > 0) { ctx.moveTo(x(row.t),y(0)); ctx.lineTo(x(row.t),y(row.rain)); }
+      ctx.stroke();
+    } else {
+      const columns = track.key === "air" ? ["wind","gust"].filter(k => visible.has(k)) : ["temp"];
+      for (const key of columns) {
+        ctx.beginPath();
+        for (const row of rows) {
+          if (row[key] == null) continue;
+          const px = x(row.t), py = y(row[key]);
+          if (key === "gust") {
+            ctx.moveTo(px-2.1, py); ctx.lineTo(px, py-2.1); ctx.lineTo(px+2.1, py); ctx.lineTo(px, py+2.1); ctx.closePath();
+          } else {
+            ctx.moveTo(px+2.1, py); ctx.arc(px,py,2.1,0,Math.PI*2);
+          }
+        }
+        if (key === "gust") { ctx.lineWidth=1.15; ctx.stroke(); } else ctx.fill();
+      }
+    }
+    const cursor = x(focus.t);
+    ctx.strokeStyle=color("--muted"); ctx.lineWidth=1;ctx.setLineDash([3,3]);ctx.beginPath();ctx.moveTo(cursor,7);ctx.lineTo(cursor,h-11);ctx.stroke();ctx.setLineDash([]);
+    if (focus.row) {
+      const columns = track.key === "air" ? ["wind","gust"].filter(k => visible.has(k)) : [track.key];
+      for (const key of columns) {
+        const value = focus.row[key]; if (value == null) continue;
+        ctx.strokeStyle=color(track.ink);ctx.fillStyle=color("--surface");ctx.lineWidth=2;ctx.beginPath();ctx.arc(cursor,y(value),3.5,0,Math.PI*2);ctx.fill();ctx.stroke();
+      }
+    }
+  }
+}
+function display(row, key, unit) {
+  const value = row?.[key];
+  if (value == null) return "—";
+  return key === "sun" ? clockLabel(value) + " a.m." : numbers.format(value) + (unit === "°F" ? "" : " ") + unit;
+}
+function update(announce=false) {
+  const row = hover ? hover.row : rows[selected];
+  const time = hover?.t ?? row.t;
+  $("date").textContent = dateFormat.format(time);
+  const readings = [];
+  for (const track of active) {
+    let value = display(row,track.key,track.unit);
+    if (track.key === "air") {
+      value = [];
+      if (visible.has("wind")) value.push("● " + display(row,"wind","mph") + " wind");
+      if (visible.has("gust")) value.push("◇ " + display(row,"gust","mph") + " gust");
+      value = value.join(" · ");
+    }
+    $(track.key + "-value").textContent = value;
+    readings.push(track.label + " " + value);
+  }
+  const link=$("open-date");
+  link.hidden=!row;
+  if (row) link.href="../hall-of-fame/?year="+$("year").value+"&date="+row.iso+"#explore";
+  if (!row) $("date").textContent += " · No entry";
+  $("prev").disabled=selected===0; $("next").disabled=selected===rows.length-1;
+  if (announce) $("announcement").textContent = [$("date").textContent,...readings].join(". ");
+  if (!raf) raf=requestAnimationFrame(draw);
+}
+function sample(event) {
+  const canvas=event.target;
+  if (!(canvas instanceof HTMLCanvasElement) || canvas.id === "months") return null;
+  const box=canvas.getBoundingClientRect(), fraction=(event.clientX-box.left-left)/(box.width-left-right);
+  if (fraction<0 || fraction>1) return null;
+  const target = Math.round((start + fraction*(end-start))/day)*day;
+  const index = rows.reduce((best,row,i) => Math.abs(row.t-target)<Math.abs(rows[best].t-target) ? i : best,0);
+  const closest=rows[index];
+  if (Math.abs(closest.t-target)>1.5*day) return {t:target, row:null};
+  return {t:closest.t,row:closest,index};
+}
+function choose(index) {
+  selected=Math.max(0,Math.min(rows.length-1,index)); hover=null;update(true);
+}
+$("plot").addEventListener("pointermove",event => {
+  if (!rows.length || event.pointerType === "touch") return;
+  const next=sample(event);
+  if (next?.t !== hover?.t) { hover=next;update(); }
+});
+$("plot").addEventListener("pointerleave",()=>{if(hover){hover=null;update();}});
+$("plot").addEventListener("pointerdown",event=>{pointerOrigin={x:event.clientX,y:event.clientY};});
+$("plot").addEventListener("pointercancel",()=>{pointerOrigin=null;});
+$("plot").addEventListener("pointerup",event=>{
+  if (!pointerOrigin || !rows.length) return;
+  const travel=Math.hypot(event.clientX-pointerOrigin.x,event.clientY-pointerOrigin.y);pointerOrigin=null;
+  if (travel>10) return;
+  const next=sample(event);
+  if (next?.row) choose(next.index);
+  else if(next){hover=next;update(true);}
+});
+$("plot").addEventListener("keydown",event=>{
+  if (!rows.length) return;
+  const move={ArrowLeft:selected-1,ArrowRight:selected+1,Home:0,End:rows.length-1};
+  if(Object.hasOwn(move,event.key)){event.preventDefault();choose(move[event.key]);}
+});
+$("prev").addEventListener("click",()=>choose(selected-1));
+$("next").addEventListener("click",()=>choose(selected+1));
+$("layers").addEventListener("change",()=>{hover=null;rebuild();});
+$("year").addEventListener("change",yearChanged);
+new ResizeObserver(()=>{if(rows.length && !raf) raf=requestAnimationFrame(draw);}).observe($("plot"));
+matchMedia("(prefers-color-scheme: dark)").addEventListener("change",()=>{if(rows.length && !raf) raf=requestAnimationFrame(draw);});
+try {
+  const response = await fetch("../hall-of-fame/games.json");
+  if (!response.ok) throw new Error();
+  const data = await response.json();
+  archive = data.map(v=>({iso:v[0],t:Date.parse(v[0]+"T00:00:00Z"),temp:v[8],sun:readMinutes(v[10]),wind:v[3],gust:v[4],rain:v[6]}));
+  const years = [...new Set(archive.map(r=>r.iso.slice(0,4)))].reverse();
+  for (const value of years) $("year").add(new Option(value,value));
+  if (!years.length) throw new Error();
+  $("year").disabled=false;$("layers").disabled=false;yearChanged();
+} catch {
+  $("date").textContent="Archive unavailable";
+  $("empty").textContent="Couldn’t load the weather archive. Reload to try again.";
+  $("empty").hidden=false;$("months").hidden=true;
+}
+</script>
+</body>
+</html>

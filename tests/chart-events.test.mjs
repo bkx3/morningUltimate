@@ -189,3 +189,19 @@ test("hover stays hidden for touch and during drag or native pinch", () => {
   h.pointer(event.clientX,event.clientY);h.window.dispatch("gesturestart", { scale: 1 });
   h.chart.dispatch("pointermove", event);assert(h.elements.get("chartTip").hidden);
 });
+
+test("first-pull view plots the 7 a.m. reading and only shades sunrise at closer ranges", () => {
+  const h = harness();
+  h.run('ui.metric.value="firstPull"; ui.year.value="2026"; filter()');
+  const key = h.elements.get("sunriseKey");
+  assert.equal(key.style.visibility, "visible");
+  const point = h.run("points.at(-1)");
+  h.chart.dispatch("pointermove", {
+    pointerType: "mouse", buttons: 0, clientX: point.x + 20, clientY: point.y + 200,
+  });
+  assert.match(h.elements.get("hoverValue").textContent, /^7 a\.m\. 47\.2°F · 8 a\.m\. 48\.2°F/);
+  h.run('ui.year.value=""; filter()');
+  assert.equal(key.style.visibility, "hidden");
+  h.run("zoomBy(.15)");h.flush();
+  assert.equal(key.style.visibility, "visible");
+});

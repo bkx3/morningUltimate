@@ -281,8 +281,11 @@ function showHover(event){
   if(hovered!==row){hovered=row;requestDraw();}
   ui.hoverDate.textContent=formatFull.format(row.t);
   ui.hoverValue.textContent=m.label+" · "+fmt(row.v[m.index],m);
-  if(ui.metric.value==="firstPull"&&row.v[10]){
-    ui.hoverValue.textContent+=" · Sunrise "+row.v[10].slice(0,5).replace(/^0/,"")+" a.m.";
+  if(ui.metric.value==="firstPull"){
+    const readings=["7 a.m. "+fmt(row.v[8],metrics.firstPull)];
+    if(row.v[9]!=null)readings.push("8 a.m. "+fmt(row.v[9],metrics.firstPull));
+    if(row.v[10])readings.push("Sunrise "+row.v[10].slice(0,5).replace(/^0/,"")+" a.m.");
+    ui.hoverValue.textContent=readings.join(" · ");
   }
   ui.chartTip.hidden=false;
   const width=ui.chartTip.offsetWidth,height=ui.chartTip.offsetHeight,g=chartGeometry;

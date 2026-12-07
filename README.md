@@ -80,6 +80,42 @@ When asked to update this message:
 5. If the user asks for it to be live, commit and push the change to the branch that GitHub Pages deploys from, currently `main`.
 6. Do not change `index.html` for normal message updates.
 
-## Holiday and Special Games
+## Game calendar and schedule changes
 
-Add one-off games to `specialGames` in `index.html`, mapping the Pacific date (`YYYY-MM-DD`) to the holiday or occasion name. These dates join the regular schedule at the usual time and field. When a special game is next, the weather line reads `special Thanksgiving game!` (using that game's name), including during play. Use an empty name for `special game!`. Normal weather messaging resumes for the next regular game.
+Players can subscribe from the homepage or use the permanent feed at
+[games.ics](https://morningultimate.com/games.ics). The public schedule is in
+`data/game-schedule.json`. The homepage reads this file directly. The calendar
+uses the same entries and follows Pacific daylight saving time automatically.
+
+When Brian announces a change, edit the entry in `exceptions` for the Pacific
+date. Keep prior exceptions and the series' original `firstDate`. Include only
+public game details. The feed begins the week of the existing November 2026
+Thanksgiving listing. The historical weather archive has its own evidence rules.
+
+| Announcement | Example value for that date |
+| --- | --- |
+| Extra holiday game at the usual time and field | `{ "title": "Thanksgiving game" }` |
+| Extra holiday game at 8 | `{ "title": "Thanksgiving game", "start": "08:00", "end": "09:00" }` |
+| Field change, same time | `{ "location": "Greer Park, Palo Alto, CA" }` |
+| Cancellation | `{ "canceled": true }` |
+
+An entry on a regular game day updates just that occurrence. An entry on another
+weekday adds one game. Combine time, title and location when needed. When
+canceling an announced extra, keep its entry, add `"canceled": true` and retain
+its times. To move a game to a different date, cancel the old date and enter
+the new one. Only the holiday dates explicitly announced belong here.
+
+Set `updated` to the current UTC time (`YYYY-MM-DDTHH:MM:SSZ`) on every change.
+This advances the calendar revision. Run these commands and commit the schedule
+and rebuilt feed together, then push to `main`.
+
+```sh
+node scripts/build-calendar.mjs
+node scripts/check.mjs
+node --test tests/*.test.mjs
+```
+
+After Pages deploys, verify the published feed and the next game on the homepage.
+The homepage rechecks the schedule while open. Subscribers receive changes on
+their calendar app's refresh cycle. For a last-minute field move, also use the
+group's usual communication channel.

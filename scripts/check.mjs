@@ -13,10 +13,12 @@ for (const path of ["index.html", "almanac/index.html", "test/index.html", "test
     else new Script(source, { filename: path });
   }
 }
-for (const path of ["almanac/hall.js", "test/almanac/hall.js", "scripts/set-weather-message.mjs"]) {
+for (const path of ["almanac/hall.js", "test/almanac/hall.js", "scripts/set-weather-message.mjs", "assets/home.js", "assets/game-schedule.js"]) {
   const result = spawnSync(process.execPath, ["--check", new URL(path, root).pathname], { encoding: "utf8" });
   assert.equal(result.status, 0, result.stderr);
 }
+const calendar = spawnSync(process.execPath, ["scripts/build-calendar.mjs", "--check"], { cwd: root, encoding: "utf8" });
+assert.equal(calendar.status, 0, calendar.stderr);
 const rows = JSON.parse(await readFile(new URL("test/almanac/games.json", root), "utf8"));
 const dates = rows.map(row => row[0]);
 assert.equal(rows.length, 4238, "Archive size changed; review provenance before updating this baseline.");

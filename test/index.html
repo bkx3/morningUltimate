@@ -10,6 +10,7 @@
     >
 
     <meta name="robots" content="noindex,nofollow">
+    <link rel="alternate" type="text/calendar" title="Morning Ultimate" href="/games.ics">
     <style>
       .stage-tools {background:var(--paper);color:var(--ink);padding:12px clamp(12px,3vw,32px);border-bottom:1px solid currentColor;}
       .stage-tools-inner {display:flex;align-items:center;flex-wrap:wrap;gap:8px;max-width:1180px;margin:auto;}
@@ -332,6 +333,18 @@
         }
       }
 
+
+      .calendar {
+        margin: 24px auto 0;
+        width: fit-content;
+        max-width: 100%;
+        text-align: center;
+      }
+      .calendar summary { cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
+      .calendar p { margin: 10px 0; }
+      .calendar a { color: inherit; }
+      .calendar input { max-width: 100%; width: 34ch; padding: 5px; font: inherit; }
+
       @media (prefers-reduced-motion: reduce) {
         *,
         *::before,
@@ -379,6 +392,12 @@
           <a class="button" href="https://pickupultimate.com/games/paloaltoultimate">PickupUltimate</a>
           <a class="button" href="mailto:jpickupultimate@frzb.org?subject=Morning%20Ultimate%20mailing%20list&body=Hi%20Barrus%2C%0A%0APlease%20add%20me%20to%20the%20Palo%20Alto%20Ultimate%20email%20group.%0A%0AThanks!">Mailing List</a>
         </nav>
+        <details class="calendar">
+          <summary>Subscribe to game calendar</summary>
+          <p><a href="webcal://morningultimate.com/games.ics">Subscribe in Apple Calendar</a></p>
+          <p>In Google Calendar, choose Other calendars → From URL.</p>
+          <label>Calendar URL <input type="url" readonly value="https://morningultimate.com/games.ics"></label>
+        </details>
       </main>
     </div>
 

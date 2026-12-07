@@ -1,0 +1,12 @@
+{
+  "updated": "2026-12-07T23:25:00Z",
+  "firstDate": "2026-11-23",
+  "weekdays": [1, 3, 5],
+  "start": "07:00",
+  "end": "08:00",
+  "location": "Mayfield Soccer Complex, El Camino Real and Page Mill Road, Palo Alto, CA",
+  "coordinates": [37.423093, -122.143545],
+  "exceptions": {
+    "2026-11-26": { "title": "Thanksgiving game" }
+  }
+}

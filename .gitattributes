@@ -1,0 +1,2 @@
+# iCalendar requires CRLF on the wire, including when Pages serves the Git blob.
+/games.ics -text whitespace=cr-at-eol

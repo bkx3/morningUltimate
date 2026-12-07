@@ -212,7 +212,11 @@ test("first-pull view plots the 7 a.m. reading and only shades sunrise at closer
   h.run("zoomBy(.15)");h.flush();
   assert.equal(key.style.visibility, "visible");
   h.run('ui.metric.value="wind"; filter()');
-  assert.equal(legend.hidden, true, "The first-pull legend only describes the temperature chart");
+  assert.equal(legend.hidden, false);
+  assert.equal(key.hidden, true);
+  assert.equal(h.elements.get("metricKey").textContent, "Left axis · Sustained wind (mph)");
+  h.run('ui.metric.value="sun"; filter()');
+  assert.equal(h.elements.get("metricKey").textContent, "Left axis · Solar irradiance (W/m²)");
 });
 
 test("sunrise band uses Pacific clock time even when two games have full daylight", () => {
@@ -226,10 +230,34 @@ test("sunrise band uses Pacific clock time even when two games have full dayligh
       t: i * DAY, v: {5: i === 2 ? 30 : 60, 10: sunrise}
     }));
     drawSunriseBand(0, 2 * DAY, t => t / DAY, 0, 2, 10, 130, () => "#333");
-    return JSON.stringify({ ticks, trace: points.slice(0, 3) });
+    return JSON.stringify({ ticks, points });
   })()`);
   assert.deepEqual(JSON.parse(plotted), {
-    ticks: [["5:30", 10], ["6:00", 34], ["6:30", 58], ["7:00", 82], ["7:30", 106], ["8:00", 130]],
-    trace: [[0, 34], [1, 70], [2, 106]],
+    ticks: [["5:30", 130], ["6:00", 106], ["6:30", 82], ["7:00", 58], ["7:30", 34], ["8:00", 10]],
+    points: [[0, 106], [1, 70], [2, 34], [2, 10], [0, 10]],
   });
+});
+
+test("opening the explorer picks a year for sunrise and respects explicit archive links", async () => {
+  for (const [query, metric, year] of [
+    ["", "firstPull", "2026"],
+    ["?metric=firstPull", "firstPull", "2026"],
+    ["?date=2013-12-09", "firstPull", "2013"],
+    ["?metric=firstPull&year=all", "firstPull", ""],
+    ["?metric=cold", "cold", ""],
+    ["?metric=sun&year=2024", "sun", "2024"],
+  ]) {
+    const h = harness();
+    h.run(`location.search = ${JSON.stringify(query)};
+      ui.year.options = ui.year.children;
+      globalThis.fetch = async () => ({ ok: true, json: async () => archive });
+      globalThis.ResizeObserver = class { observe() {} };
+      globalThis.matchMedia = () => ({ addEventListener() {} });`);
+    await h.run("start()");
+    assert.equal(h.elements.get("metric").value, metric, query);
+    assert.equal(h.elements.get("year").value, year, query);
+    if (metric === "firstPull" && year) {
+      assert.equal(h.elements.get("sunriseKey").style.visibility, "visible");
+    }
+  }
 });

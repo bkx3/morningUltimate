@@ -7,7 +7,7 @@ const metrics={
   gust:{label:"Wind gust",index:4,unit:" mph",digits:1,sort:"high",description:"Larger of the two sampled gusts"},
   daylight:{label:"Daylight",index:5,unit:" min",digits:1,sort:"low",description:"Minutes after sunrise from 7 to 8 a.m."},
   rain:{label:"Precipitation",index:6,unit:" mm",digits:1,sort:"high",description:"Total over the game hour"},
-  sun:{label:"Sunlight at the surface",index:7,unit:" W/m²",digits:0,sort:"high",description:"Average modeled solar radiation over the game hour"},
+  sun:{label:"Solar irradiance",index:7,unit:" W/m²",digits:0,sort:"high",description:"Average sunlight power reaching each square meter from 7 to 8 a.m. (modeled)"},
 };
 const records=[
   ["cold","Coldest in the archive"],
@@ -17,7 +17,7 @@ const records=[
   ["daylight","Darkest in the archive"],
 ];
 const $=id=>document.getElementById(id);
-const ui=Object.fromEntries(["records","metric","year","day","chart","chartTip","hoverDate","hoverValue","chartTitle","coverage","chartKey","sunriseKey","detail","pickedDate","pickedValue","pickedContext","sort","metricHead","rows","prev","next","pageStatus","zoomIn","zoomOut","zoomReset","zoomRange"].map(id=>[id,$(id)]));
+const ui=Object.fromEntries(["records","metric","year","day","chart","chartTip","hoverDate","hoverValue","chartTitle","coverage","chartKey","metricKey","sunriseKey","detail","pickedDate","pickedValue","pickedContext","sort","metricHead","rows","prev","next","pageStatus","zoomIn","zoomOut","zoomReset","zoomRange"].map(id=>[id,$(id)]));
 const defaults={metric:"firstPull",year:"",day:""};
 const clearButtons=[...document.querySelectorAll(".clear-filter")];
 const dayNames={1:"Monday",3:"Wednesday",4:"Thursday",5:"Friday"};
@@ -130,7 +130,7 @@ function buildRecords(){
 }
 function writeURL(){
   const u=new URL(location.href);
-  for(const [k,v] of Object.entries({metric:ui.metric.value,year:ui.year.value,day:ui.day.value,date:selected?.iso,sort:ui.sort.value})){
+  for(const [k,v] of Object.entries({metric:ui.metric.value,year:ui.year.value||"all",day:ui.day.value,date:selected?.iso,sort:ui.sort.value})){
     if(v)u.searchParams.set(k,v); else u.searchParams.delete(k);
   }
   history.replaceState(null,"",u);
@@ -172,6 +172,8 @@ function filter(preferred){
   const i=sorted.findIndex(g=>g.iso===selected?.iso);if(i>=0)page=Math.floor(i/pageSize);
   ui.chartTitle.textContent=m.label+" by date";
   ui.metricHead.textContent=m.label;
+  ui.metricKey.textContent="Left axis · "+m.label+" ("+m.unit.trim()+")";
+  ui.metricKey.classList.toggle("daylight", k==="daylight");
   ui.coverage.textContent=chron.length.toLocaleString()+" of "+shown.length.toLocaleString()+" archive mornings shown · "+m.description;
   for(const btn of ui.records.querySelectorAll(".record"))btn.setAttribute("aria-pressed",String(k===btn.dataset.metric&&!ui.year.value&&!ui.day.value));
   paintDetail();paintTable();draw();writeURL();
@@ -193,7 +195,7 @@ function paintTable(){
 function drawSunriseBand(t0,t1,px,x0,x1,y0,y1,col){
   const earliest = 5 * 60 + 30;
   const latest = 8 * 60;
-  const y = minutes => y0 + (minutes - earliest) / (latest - earliest) * (y1 - y0);
+  const y = minutes => y0 + (latest - minutes) / (latest - earliest) * (y1 - y0);
   ctx.save();
   ctx.beginPath();ctx.rect(x0,y0,x1-x0,y1-y0);ctx.clip();
   ctx.strokeStyle=col("--sunrise");ctx.fillStyle=col("--sunrise-fill");
@@ -206,8 +208,9 @@ function drawSunriseBand(t0,t1,px,x0,x1,y0,y1,col){
     if(segment.length===1)ctx.lineTo(segment[0].x+1,segment[0].y);
     ctx.stroke();
     const first=segment[0], last=segment.at(-1);
-    ctx.lineTo(Math.max(first.x+1,last.x),y1);
-    ctx.lineTo(first.x,y1);
+    // Shade from sunrise through the top of the clock scale (8 a.m.).
+    ctx.lineTo(Math.max(first.x+1,last.x),y0);
+    ctx.lineTo(first.x,y0);
     ctx.closePath();ctx.fill();
     segment=[];
   }
@@ -240,7 +243,8 @@ function draw(){
   ctx.clearRect(0,0,w,h);points=[];chartGeometry=null;
   const cs=getComputedStyle(document.documentElement), col=k=>cs.getPropertyValue(k).trim();
   const firstPull=ui.metric.value==="firstPull";
-  ui.chartKey.hidden=!firstPull||!chron.length;
+  ui.chartKey.hidden=!chron.length;
+  ui.sunriseKey.hidden=!firstPull;
   if(!chron.length){const [t0,t1]=visibleDomain();zoomControls(t0,t1);visibleChron=[];ctx.fillStyle=col("--dim");ctx.font="14px system-ui";ctx.fillText("No data for these filters.",14,30);return;}
   const [t0,t1]=visibleDomain();zoomControls(t0,t1);
   const showSunrise=firstPull&&t1-t0<=5*365.25*DAY;
@@ -431,15 +435,26 @@ async function start(){
   if(!response.ok)throw new Error("Archive unavailable");
   const all=await response.json();
   games=all.map(v=>{const t=Date.parse(v[0]+"T00:00:00Z");return {v,iso:v[0],t,day:new Date(t).getUTCDay()};});
-  for(const [k,m] of Object.entries(metrics))appendOption(ui.metric,k,m.label);
+  for(const [k,m] of Object.entries(metrics)){
+    const name = k === "sun" ? m.label+" ("+m.unit.trim()+")" : m.label;
+    appendOption(ui.metric,k,name);
+  }
   for(const year of [...new Set(games.map(g=>g.iso.slice(0,4)))].reverse())appendOption(ui.year,year,year);
   const q=new URLSearchParams(location.search), key=q.get("metric");
   ui.metric.value=Object.hasOwn(metrics,key)?key:defaults.metric;
-  if(!key&&!q.has("year")&&!q.has("date"))ui.year.value=games.at(-1).iso.slice(0,4);
-  if([...ui.year.options].some(o=>o.value===q.get("year")))ui.year.value=q.get("year");
+  const year = q.get("year");
+  const years = Array.from(ui.year.options, option=>option.value);
+  if(year && years.includes(year)){
+    ui.year.value = year;
+  }else if(ui.metric.value === defaults.metric && year !== "all"){
+    const dateYear = q.get("date")?.slice(0,4);
+    ui.year.value = years.includes(dateYear) ? dateYear : games.at(-1).iso.slice(0,4);
+  }else{
+    ui.year.value = "";
+  }
   if(["1","3","4","5"].includes(q.get("day")))ui.day.value=q.get("day");
   if(["recent","old","high","low"].includes(q.get("sort")))ui.sort.value=q.get("sort");
-  else if(Object.hasOwn(metrics,key))ui.sort.value=metrics[key].sort;
+  else ui.sort.value=metrics[ui.metric.value].sort;
   buildRecords();ready=true;
   for(const field of [ui.metric,ui.year,ui.day,ui.sort])field.addEventListener("change",()=>filter(field===ui.sort?null:selected?.iso));
   for(const b of clearButtons)b.addEventListener("click",()=>{

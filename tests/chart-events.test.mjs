@@ -166,7 +166,7 @@ test("tooltip uses the current metric and stays inside the plot", () => {
   const h = harness();h.run('ui.metric.value="daylight";draw()');
   const p = h.run("points.at(-1)");
   const hover = () => h.chart.dispatch("pointermove", { pointerType: "mouse", buttons: 0, clientX: p.x + 20, clientY: p.y + 200 });
-  hover();assert.equal(h.elements.get("hoverValue").textContent, "Daylight · 52.8 min");
+  hover();assert.equal(h.elements.get("hoverValue").textContent, "Daylight · 53 min");
   const tip = h.elements.get("chartTip");
   assert(parseFloat(tip.style.left) + tip.offsetWidth <= 992);
   assert(parseFloat(tip.style.top) + tip.offsetHeight <= 357);
@@ -190,23 +190,44 @@ test("hover stays hidden for touch and during drag or native pinch", () => {
   h.chart.dispatch("pointermove", event);assert(h.elements.get("chartTip").hidden);
 });
 
-test("first-pull view plots the 7 a.m. reading and only shades sunrise at closer ranges", () => {
+test("first-pull view plots the 7 a.m. reading and only shades game-hour daylight at closer ranges", () => {
   const h = harness();
-  h.run('ui.metric.value="firstPull"; ui.year.value="2026"; filter()');
+  h.run('ui.metric.value="firstPull"; ui.year.value="2026"; filter("2026-12-04")');
   const legend = h.elements.get("chartKey");
-  const key = h.elements.get("sunriseKey");
+  const key = h.elements.get("daylightKey");
   assert.equal(legend.hidden, false);
   assert.equal(key.style.visibility, "visible");
   const point = h.run("points.at(-1)");
   h.chart.dispatch("pointermove", {
     pointerType: "mouse", buttons: 0, clientX: point.x + 20, clientY: point.y + 200,
   });
-  assert.match(h.elements.get("hoverValue").textContent, /^7 a\.m\. 47\.2°F · 8 a\.m\. 48\.2°F/);
-  h.run('ui.year.value=""; filter()');
+  assert.match(h.elements.get("hoverValue").textContent, /^7 a\.m\. 47\.2°F · 8 a\.m\. 48\.2°F · 53 min of daylight · Sunrise /);
+  assert.match(h.elements.get("pickedContext").textContent, /53 min of daylight/);
+  h.run('ui.metric.value="daylight"; filter("2026-11-27")');
+  assert.equal(h.elements.get("pickedValue").textContent, "59 min");
+  assert.match(h.elements.get("pickedContext").textContent, /59 min of daylight/);
+  h.run('ui.metric.value="firstPull"; ui.year.value=""; filter()');
   assert.equal(legend.hidden, false, "Temperature dots still need their key at full range");
   assert.equal(key.style.visibility, "hidden");
   h.run("zoomBy(.15)");h.flush();
   assert.equal(key.style.visibility, "visible");
   h.run('ui.metric.value="wind"; filter()');
   assert.equal(legend.hidden, true, "The first-pull legend only describes the temperature chart");
+});
+
+test("daylight band and right axis share a fixed zero-to-sixty-minute scale", () => {
+  const h = harness();
+  const plotted = h.run(`(() => {
+    const ticks = [], points = [];
+    ctx.fillText = (label, x, y) => ticks.push([label, y]);
+    ctx.moveTo = (x, y) => points.push([x, y]);
+    ctx.lineTo = (x, y) => points.push([x, y]);
+    chron = [0, 45, 60].map((minutes, i) => ({ t: i * DAY, v: {5: minutes} }));
+    drawDaylightBand(0, 2 * DAY, t => t / DAY, 0, 2, 10, 130, () => "#333");
+    return JSON.stringify({ ticks, trace: points.slice(0, 3) });
+  })()`);
+  assert.deepEqual(JSON.parse(plotted), {
+    ticks: [["0", 130], ["15", 100], ["30", 70], ["45", 40], ["60", 10]],
+    trace: [[0, 130], [1, 40], [2, 10]],
+  });
 });

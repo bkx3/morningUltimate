@@ -17,7 +17,7 @@ const records=[
   ["daylight","Darkest in the archive"],
 ];
 const $=id=>document.getElementById(id);
-const ui=Object.fromEntries(["records","metric","year","day","chart","chartTip","hoverDate","hoverValue","chartTitle","coverage","chartKey","sunriseKey","detail","pickedDate","pickedValue","pickedContext","sort","metricHead","rows","prev","next","pageStatus","zoomIn","zoomOut","zoomReset","zoomRange"].map(id=>[id,$(id)]));
+const ui=Object.fromEntries(["records","metric","year","day","chart","chartTip","hoverDate","hoverValue","chartTitle","coverage","chartKey","daylightKey","detail","pickedDate","pickedValue","pickedContext","sort","metricHead","rows","prev","next","pageStatus","zoomIn","zoomOut","zoomReset","zoomRange"].map(id=>[id,$(id)]));
 const defaults={metric:"firstPull",year:"",day:""};
 const clearButtons=[...document.querySelectorAll(".clear-filter")];
 const dayNames={1:"Monday",3:"Wednesday",4:"Thursday",5:"Friday"};
@@ -108,6 +108,10 @@ function ticks(t0,t1,w){
   return out;
 }
 function fmt(v,m){return v==null?"Not available":v.toLocaleString("en-US",{maximumFractionDigits:m.digits})+m.unit;}
+function formatGameValue(value, metric){
+  if(value != null && metric === metrics.daylight) value = Math.round(value);
+  return fmt(value, metric);
+}
 function label(v){const x=document.createElement("span");x.textContent=v;return x;}
 function appendOption(select,value,text){const el=document.createElement("option");el.value=value;el.textContent=text;select.append(el);}
 function recordFor(key){
@@ -135,10 +139,10 @@ function paintDetail(){
   const row=selected,m=metrics[ui.metric.value];ui.detail.hidden=!row;
   if(!row)return;
   ui.pickedDate.textContent=formatFull.format(row.t);
-  ui.pickedValue.textContent=fmt(row.v[m.index],m);
+  ui.pickedValue.textContent=formatGameValue(row.v[m.index],m);
   const a=row.v, parts=[];
   if(a[8]!=null&&a[9]!=null)parts.push("7 a.m. "+fmt(a[8],metrics.cold)+", 8 a.m. "+fmt(a[9],metrics.heat));
-  if(a[5]!=null)parts.push(fmt(a[5],metrics.daylight)+" of daylight");
+  if(a[5]!=null)parts.push(formatGameValue(a[5],metrics.daylight)+" of daylight");
   if(a[10]){const [h,minute]=a[10].split(":");parts.push("sunrise "+Number(h)+":"+minute+" a.m.");}
   if(row.day===4)parts.push(row.iso==="2022-11-24"?"Thanksgiving extra game · announced at 7 a.m.":"Thanksgiving extra game · confirmed played");
   ui.pickedContext.textContent=parts.join(" · ");
@@ -186,17 +190,11 @@ function paintTable(){
   ui.prev.disabled=page===0;ui.next.disabled=(page+1)*pageSize>=sorted.length;
   ui.pageStatus.textContent=rows.length?(page*pageSize+1).toLocaleString()+"–"+(page*pageSize+rows.length).toLocaleString()+" of "+sorted.length.toLocaleString():"0 games";
 }
-function sunriseMinutes(time){
-  const [hours, minutes, seconds=0]=time.split(":").map(Number);
-  return hours*60+minutes+seconds/60;
-}
-
-function drawSunriseBed(t0,t1,px,x0,x1,y0,y1,col){
-  const earliest=330, latest=480;
-  const y=minutes=>y0+(minutes-earliest)/(latest-earliest)*(y1-y0);
+function drawDaylightBand(t0,t1,px,x0,x1,y0,y1,col){
+  const y = minutes => y1 - (minutes / 60) * (y1 - y0);
   ctx.save();
   ctx.beginPath();ctx.rect(x0,y0,x1-x0,y1-y0);ctx.clip();
-  ctx.strokeStyle=col("--sunrise");ctx.fillStyle=col("--sunrise-bed");
+  ctx.strokeStyle=col("--daylight");ctx.fillStyle=col("--daylight-fill");
   let segment=[];
   function paintSegment(){
     if(!segment.length)return;
@@ -212,16 +210,20 @@ function drawSunriseBed(t0,t1,px,x0,x1,y0,y1,col){
     segment=[];
   }
   for(const game of chron){
-    if(!game.v[10]||game.t<t0-8*DAY||game.t>t1+8*DAY)continue;
+    if(game.t<t0-8*DAY||game.t>t1+8*DAY)continue;
+    const minutes = game.v[metrics.daylight.index];
+    if(minutes == null){
+      paintSegment();
+      continue;
+    }
     if(segment.length&&game.t-segment.at(-1).t>8*DAY)paintSegment();
-    segment.push({t:game.t,x:px(game.t),y:y(sunriseMinutes(game.v[10]))});
+    segment.push({t:game.t,x:px(game.t),y:y(minutes)});
   }
   paintSegment();
   ctx.restore();
-  ctx.fillStyle=col("--sunrise");ctx.textAlign="left";
-  for(const minutes of [330,360,390,420,450,480]){
-    const clock=Math.floor(minutes/60)+":"+(minutes%60===0?"00":"30");
-    ctx.fillText(clock,x1+7,y(minutes));
+  ctx.fillStyle=col("--daylight");ctx.textAlign="left";
+  for(const minutes of [0,15,30,45,60]){
+    ctx.fillText(String(minutes),x1+7,y(minutes));
   }
 }
 
@@ -237,15 +239,17 @@ function draw(){
   ui.chartKey.hidden=!firstPull||!chron.length;
   if(!chron.length){const [t0,t1]=visibleDomain();zoomControls(t0,t1);visibleChron=[];ctx.fillStyle=col("--dim");ctx.font="14px system-ui";ctx.fillText("No data for these filters.",14,30);return;}
   const [t0,t1]=visibleDomain();zoomControls(t0,t1);
-  const showSunrise=firstPull&&t1-t0<=5*365.25*DAY;
-  ui.sunriseKey.style.visibility=showSunrise?"visible":"hidden";
+  const showDaylight=firstPull&&t1-t0<=5*365.25*DAY;
+  ui.daylightKey.style.visibility=showDaylight?"visible":"hidden";
   const m=metrics[ui.metric.value], x0=54,x1=w-(firstPull?45:13),y0=16,y1=h-29;
   visibleChron=chron.filter(g=>g.t>=t0&&g.t<=t1);
   // Keep the vertical scale steady while moving through dates. Re-scaling it on
   // every horizontal movement makes points appear to jump under the cursor.
   const vals=chron.map(g=>g.v[m.index]), a=Math.min(...vals), z=Math.max(...vals), raw=Math.max(1,(z-a)/4);
-  const step=[1,2,5,10,15,20,25,50,100].find(i=>i>=raw)??Math.ceil(raw/100)*100;
-  const lo=Math.floor(a/step)*step, hi=Math.max(lo+step,Math.ceil(z/step)*step);
+  const daylightOnly = ui.metric.value === "daylight";
+  const step = daylightOnly ? 15 : ([1,2,5,10,15,20,25,50,100].find(i=>i>=raw) ?? Math.ceil(raw/100)*100);
+  const lo = daylightOnly ? 0 : Math.floor(a/step)*step;
+  const hi = daylightOnly ? 60 : Math.max(lo+step,Math.ceil(z/step)*step);
   const px=t=>x0+(t-t0)/(t1-t0)*(x1-x0), py=v=>y1-(v-lo)/(hi-lo)*(y1-y0);
   chartGeometry={x0,x1,y0,y1,w,h};
   ctx.font="11px system-ui";ctx.textBaseline="middle";ctx.strokeStyle=col("--edge");ctx.fillStyle=col("--dim");
@@ -256,11 +260,11 @@ function draw(){
     ctx.fillStyle=col("--dim");
   }
   for(let v=lo;v<=hi;v+=step){const y=py(v);ctx.beginPath();ctx.moveTo(x0,y);ctx.lineTo(x1,y);ctx.stroke();ctx.textAlign="right";ctx.fillText(String(v),x0-8,y);}
-  if(showSunrise)drawSunriseBed(t0,t1,px,x0,x1,y0,y1,col);
+  if(showDaylight)drawDaylightBand(t0,t1,px,x0,x1,y0,y1,col);
   ctx.fillStyle=col("--dim");
   for(const [t,label] of ticks(t0,t1,w)){const x=px(t);ctx.textAlign=x>x1-20?"right":x<x0+20?"left":"center";ctx.fillText(label,x,y1+15);}
   const radius=chron.length>1000?1.7:chron.length>270?2.25:3.0;
-  ctx.fillStyle=col("--dot");ctx.globalAlpha=chron.length>1000?.39:.59;ctx.beginPath();
+  ctx.fillStyle=col(daylightOnly ? "--daylight" : "--dot");ctx.globalAlpha=chron.length>1000?.39:.59;ctx.beginPath();
   for(const g of visibleChron){const x=px(g.t),y=py(g.v[m.index]);points.push({x,y,g});ctx.moveTo(x+radius,y);ctx.arc(x,y,radius,0,Math.PI*2);}
   ctx.fill();ctx.globalAlpha=1;
   const preview=points.find(p=>p.g===hovered);
@@ -285,10 +289,12 @@ function showHover(event){
   const row=point.g,m=metrics[ui.metric.value];
   if(hovered!==row){hovered=row;requestDraw();}
   ui.hoverDate.textContent=formatFull.format(row.t);
-  ui.hoverValue.textContent=m.label+" · "+fmt(row.v[m.index],m);
+  ui.hoverValue.textContent=m.label+" · "+formatGameValue(row.v[m.index],m);
   if(ui.metric.value==="firstPull"){
     const readings=["7 a.m. "+fmt(row.v[8],metrics.firstPull)];
     if(row.v[9]!=null)readings.push("8 a.m. "+fmt(row.v[9],metrics.firstPull));
+    const daylight = row.v[metrics.daylight.index];
+    if(daylight != null)readings.push(formatGameValue(daylight,metrics.daylight)+" of daylight");
     if(row.v[10])readings.push("Sunrise "+row.v[10].slice(0,5).replace(/^0/,"")+" a.m.");
     ui.hoverValue.textContent=readings.join(" · ");
   }

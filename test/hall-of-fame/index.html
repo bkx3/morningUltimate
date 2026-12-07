@@ -47,14 +47,14 @@ select,.control{min-height:44px;background:var(--bg);border:1px solid var(--edge
 #chart.zoomed{cursor:grab}
 #chart.dragging{cursor:grabbing}
 .chart-wrap{position:relative}
-:root{--sunrise:#965806;--sunrise-bed:#ffb42e33}
-@media(prefers-color-scheme:dark){:root{--sunrise:#ffc05a;--sunrise-bed:#ffb42e29}}
+:root{--daylight:#965806;--daylight-fill:#ffb42e33}
+@media(prefers-color-scheme:dark){:root{--daylight:#ffc05a;--daylight-fill:#ffb42e29}}
 .chart-key{display:flex;justify-content:space-between;align-items:center;gap:.25rem 1rem;flex-wrap:wrap;margin:.5rem 0 .1rem;color:var(--dim);font-size:.8rem}
 .chart-key[hidden]{display:none}
 .chart-key span{display:inline-flex;align-items:center;gap:.4em}
 .chart-key span::before{content:"";flex:none}
 .temperature-key::before{width:.6em;height:.6em;border-radius:50%;background:var(--dot)}
-.sunrise-key::before{width:1.3em;height:.65em;border-top:2px solid var(--sunrise);background:var(--sunrise-bed)}
+.daylight-key::before{width:1.3em;height:.65em;border-top:2px solid var(--daylight);background:var(--daylight-fill)}
 .chart-tip{position:absolute;z-index:2;display:grid;gap:.12rem;width:max-content;max-width:calc(100% - 16px);padding:.6rem .75rem;border:1px solid var(--accent);border-radius:.35rem;background:var(--sheet);color:var(--in);box-shadow:0 3px 14px #0002;pointer-events:none;font-size:.84rem;line-height:1.35}
 .chart-tip[hidden]{display:none}
 .chart-tip strong{font-size:.88rem}
@@ -106,7 +106,7 @@ details p{margin-top:.55rem;max-width:85ch}
 </div>
 <div id="chartKey" class="chart-key" hidden>
   <span class="temperature-key">First-pull temperature (°F)</span>
-  <span id="sunriseKey" class="sunrise-key">Sunrise (Pacific time)</span>
+  <span id="daylightKey" class="daylight-key">Daylight during play (min)</span>
 </div>
 <div class="chart-wrap">
 <canvas id="chart" tabindex="0" aria-label="Archive weather scatter plot" aria-describedby="chartHelp chartTip">Chart unavailable. The sortable table below has the same data.</canvas>
@@ -127,6 +127,6 @@ details p{margin-top:.55rem;max-width:85ch}
 </details>
 <noscript><p>Turn on JavaScript to browse the archive.</p></noscript>
 </main>
-<script src="./hall.js?v=sunrise-key" defer></script>
+<script src="./hall.js?v=daylight-minutes" defer></script>
 </body></html>
 

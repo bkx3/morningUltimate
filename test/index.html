@@ -21,7 +21,21 @@
       .stage-tools :focus-visible,.stage-dialog :focus-visible {outline:3px solid currentColor;outline-offset:2px;}
       .stage-note {max-width:1180px;margin:5px auto 0;font-size:.78rem;line-height:1.3;}
       body > .page {min-height:calc(100vh - 80px);}
-      #weatherLine.stage-record {overflow:visible;white-space:normal;text-wrap:balance;line-height:1.04;font-size:clamp(1.4rem,5.2vw,4.5rem);margin-top:.14em;}
+      #weatherLine {
+        display:block;
+        margin-top:clamp(.45rem,1.2vw,1.1rem);
+        color:#c1c2c9;
+        font-size:clamp(1.15rem,3.2vw,2.75rem);
+        font-weight:650;
+        line-height:1.18;
+        letter-spacing:normal;
+        text-align:left;
+        text-transform:none;
+        text-shadow:none;
+        white-space:normal;
+        text-wrap:pretty;
+      }
+      @media (prefers-color-scheme: light) { #weatherLine {color:#484a55;} }
       #weatherLine a {color:inherit;text-decoration-thickness:.08em;text-underline-offset:.13em;box-decoration-break:clone;-webkit-box-decoration-break:clone;}
       #weatherLine a:hover {text-decoration-thickness:.14em;}
       .stage-dialog {max-width:min(92vw,31rem);border:1px solid currentColor;border-radius:8px;background:var(--paper);color:var(--ink);padding:1.25rem;}
@@ -344,7 +358,7 @@
         <h1>
           <span class="headline-line">Game On:</span>
           <span class="headline-line" id="nextGame">Monday, June 22</span>
-          <span class="headline-line" id="weatherLine" aria-live="polite">rain or shine</span>
+          <span id="weatherLine" aria-live="polite">Rain or shine.</span>
         </h1>
         <h2>Palo Alto morning ultimate meets every Monday, Wednesday and Friday from 7am to 8am.</h2>
         <h3>
@@ -371,7 +385,7 @@
       <form method="dialog"><button>Back to the example</button></form>
     </dialog>
     <script>
-      const cases = [["ordinary","Ordinary","Wednesday, December 9","7 a.m.","Rain or shine."],["cold","Cold, not a record","Friday, December 11","7 a.m.","Even if it’s cold out!"],["close","Near the record","Monday, January 11","7 a.m.","It could be one of our ","coldest games ever","."],["cold-record","Possible cold record","Friday, January 15","7 a.m.","Even though it might be our ","coldest game ever","."],["heat","Possible heat record","Monday, June 7","7 a.m.","We might get our ","warmest game of the year","!"],["wind","Possible wind record","Wednesday, February 24","7 a.m.","Hold on to your discs. It could be our ","gustiest game of the year","."],["darkest","Darkest game","Friday, November 5","7 a.m.","It’ll be our ","darkest game of the year","!"],["first-light","First full hour","Monday, February 15","7 a.m.","Sun’s already up at the first pull: our ","first full hour of daylight this year","."],["last-light","Last full hour","Friday, March 12","7 a.m.","One more sunny start: our ","last full hour of daylight before the clocks change","."],["light-returns","Daylight returns","Monday, March 29","7 a.m.","Daylight’s back: our ","first full hour since the clocks changed","."],["last-before-fall","Last full hour before autumn gap","Friday, September 24","7 a.m.","Enjoy the early sun: our ","last full hour of daylight for a while","."],["fall-light-returns","Full daylight after fall-back","Monday, November 8","7 a.m.","The clocks fell back, and ","a full hour of daylight is back","."],["last-of-year","Last of the year","Friday, November 26","7 a.m.","Catch it while you can: our ","last full hour of daylight this year","."],["holiday","Special game","Thursday, November 26","7 a.m.","Special Thanksgiving game!"],["venue","Field notice","Wednesday, December 9","7 a.m.","Different field today. Check the mailing list."],["playing","Game underway","We’re playing right now","","And it’s great!"]];
+      const cases = [["ordinary","Ordinary","Wednesday, December 9","7 a.m.","Rain or shine."],["cold","Cold, not a record","Friday, December 11","7 a.m.","Even if it’s cold out!"],["close","Near the record","Monday, January 11","7 a.m.","It could be one of our ","coldest games ever","."],["cold-record","Possible cold record","Friday, January 15","7 a.m.","This could be our ","coldest game ever","."],["heat","Possible heat record","Monday, June 7","7 a.m.","We might get our ","warmest game of the year","!"],["wind","Possible wind record","Wednesday, February 24","7 a.m.","Hold on to your discs. It could be our ","gustiest game of the year","."],["darkest","Darkest game","Friday, November 5","7 a.m.","It’ll be our ","darkest game of the year","!"],["first-light","First full hour","Monday, February 15","7 a.m.","Sun’s already up at the first pull: our ","first full hour of daylight this year","."],["last-light","Last full hour","Friday, March 12","7 a.m.","One more sunny start: our ","last full hour of daylight before the clocks change","."],["light-returns","Daylight returns","Monday, March 29","7 a.m.","Daylight’s back: our ","first full hour since the clocks changed","."],["last-before-fall","Last full hour before autumn gap","Friday, September 24","7 a.m.","Enjoy the early sun: our ","last full hour of daylight for a while","."],["fall-light-returns","Full daylight after fall-back","Monday, November 8","7 a.m.","The clocks fell back, and ","a full hour of daylight is back","."],["last-of-year","Last of the year","Friday, November 26","7 a.m.","Catch it while you can: our ","last full hour of daylight this year","."],["holiday","Special game","Thursday, November 26","7 a.m.","Special Thanksgiving game!"],["venue","Field notice","Wednesday, December 9","7 a.m.","Different field today. Check the mailing list."],["playing","Game underway","We’re playing right now","","And it’s great!"]];
       const sel = document.getElementById("caseSelect");
       const heading = document.getElementById("nextGame");
       const weather = document.getElementById("weatherLine");
@@ -380,7 +394,7 @@
       let current = 0;
       let hallTrigger;
       function fit() {
-        document.querySelectorAll(".headline-line:not(.stage-record)").forEach((line) => {
+        document.querySelectorAll(".headline-line").forEach((line) => {
           let size = Math.min(window.innerWidth * .18, 154);
           line.style.letterSpacing = "0px";
           line.style.fontSize = size + "px";
@@ -397,7 +411,6 @@
         const [id, , date, time, intro, linked, outro] = cases[current];
         sel.value = id;
         heading.textContent = time ? date + " at " + time : date;
-        weather.classList.toggle("stage-record", Boolean(linked));
         weather.replaceChildren(document.createTextNode(intro));
         if (linked) {
           const link = document.createElement("a");

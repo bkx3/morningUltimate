@@ -2,13 +2,26 @@
 
 ## Baseline and evidence
 
-The current JSON contains 4,081 dates, June 2, 2000 through December 4, 2026.
-June 2000 is a provisional coverage boundary requested by Brian; the official
-first-game date is still unconfirmed. `startDate` is June 1, so the first included
-M/W/F morning is Friday, June 2. This is not a claim that the group began that day.
-Baseline: Monday/Wednesday/Friday, 7–8 a.m. in `America/Los_Angeles`, assumed played
-unless there is evidence otherwise. These are not all independently confirmed
-games. Use Pacific civil time, including daylight saving; never a fixed UTC offset.
+Playing since 1999 is supported by an owner-confirmed historical account from 2024.
+The game began on Wednesdays and rotated among fields. Mondays and Wednesdays
+at Mayfield followed, with Fridays added later. The founding month and day and
+the dates of those schedule changes remain unconfirmed.
+
+The original weather snapshot starts on December 7, 2001. The current staging
+archive includes a later backfill requested by Brian and contains 4,081 dates
+from June 2, 2000 through December 4, 2026. `startDate` is June 1, 2000, the
+coverage boundary for that backfill.
+
+The comparison baseline applies today's Monday/Wednesday/Friday, 7–8 a.m. schedule
+in `America/Los_Angeles`. Historical weekdays and venues evolved, so this calendar
+baseline may include mornings before the full schedule was established. The
+source CSVs retain their inherited `assumed_played` status, with confirmed play
+and announcements distinguished in the exception manifest. Use Pacific civil
+time and its historical daylight-saving rules.
+
+Public record claims use “coldest in the archive,” “hottest in the archive” and
+equivalent scoped wording. Forecast comparisons retain uncertainty such as
+“might.” The founding year and the weather coverage dates have separate metadata.
 
 Mayfield (`37.4229218, -122.1435578`) is the recovered builder's fixed weather reference, not a claim that
 every game took place there. Record other start times separately.
@@ -49,7 +62,7 @@ values, not private source messages.
 | 11, optional | Alternative model flag | Truthy for ECMWF IFS; absent for ERA5 |
 
 The model flag appears on Dec 2 and Dec 4, 2026. Those rows remain in the explorer
-but are excluded from all-time modeled weather record cards. Daylight is calculated
+but are excluded from modeled weather record cards for the archive. Daylight is calculated
 independently and may still use those dates. The recovered implementation and
 retrieval parameters are preserved below.
 
@@ -120,7 +133,7 @@ python3 scripts/archive/export_site.py --output /tmp/morning-ultimate-games.json
 
 The exporter refuses to overwrite the deployed file or an existing candidate.
 It reads the source list from `provenance.json`, validates Pacific start/end times,
-rejects duplicate dates across sources, applies the provisional coverage boundary,
+rejects duplicate dates across sources, applies the archive coverage boundary,
 exclusions and supplemental games, and keeps ERA5/IFS fields distinct. Numeric
 equality of a candidate does not require identical JSON whitespace or integer/decimal
 formatting. Pass `--source` repeatedly to compare a different set of input snapshots.
@@ -167,9 +180,9 @@ Requests, UTC offset, units, returned grid point/elevation, timestamps and raw-r
 hashes are recorded in `data/archive/backfill-provenance.json`. Raw responses live
 in the build workspace; the derived source CSV is the durable offline input.
 
-If the official start date is confirmed later, update the boundary and evidence
-status in `schedule-exceptions.json`, export a candidate and review the change.
-The provisional date belongs in methodology/data notes, not a header subtitle.
+When the founding month/day or schedule-change dates are confirmed, update the
+history fields in `schedule-exceptions.json`. Any change to weather coverage needs
+its own candidate export and review. Keep the Hall of Fame header title-only.
 
 `node scripts/check.mjs` protects the current count, ordering, exceptions, COVID gap,
 schema and recovered source hashes, then reproduces every site row with the offline

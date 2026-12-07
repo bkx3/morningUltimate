@@ -9,7 +9,13 @@ const metrics={
   rain:{label:"Precipitation",index:6,unit:" mm",digits:1,sort:"high",description:"Total over the game hour"},
   sun:{label:"Sunlight at the surface",index:7,unit:" W/m²",digits:0,sort:"high",description:"Average modeled solar radiation over the game hour"},
 };
-const records=[["cold","Coldest"],["heat","Hottest"],["wind","Windiest · sustained"],["gust","Biggest gust"],["daylight","Darkest"]];
+const records=[
+  ["cold","Coldest in the archive"],
+  ["heat","Hottest in the archive"],
+  ["wind","Windiest in the archive"],
+  ["gust","Biggest gust in the archive"],
+  ["daylight","Darkest in the archive"],
+];
 const $=id=>document.getElementById(id);
 const ui=Object.fromEntries(["records","metric","year","day","chart","chartTip","hoverDate","hoverValue","chartTitle","coverage","sunriseKey","detail","pickedDate","pickedValue","pickedContext","sort","metricHead","rows","prev","next","pageStatus","zoomIn","zoomOut","zoomReset","zoomRange"].map(id=>[id,$(id)]));
 const defaults={metric:"firstPull",year:"",day:""};
@@ -160,9 +166,9 @@ function filter(preferred){
   const keep=chron.find(g=>g.iso===preferred);
   selected=keep??sorted[0]??null;selectedIndex=chron.findIndex(g=>g.iso===selected?.iso);
   const i=sorted.findIndex(g=>g.iso===selected?.iso);if(i>=0)page=Math.floor(i/pageSize);
-  ui.chartTitle.textContent=m.label+" by game";
+  ui.chartTitle.textContent=m.label+" by date";
   ui.metricHead.textContent=m.label;
-  ui.coverage.textContent=chron.length.toLocaleString()+" of "+shown.length.toLocaleString()+" scheduled games shown · "+m.description;
+  ui.coverage.textContent=chron.length.toLocaleString()+" of "+shown.length.toLocaleString()+" archive mornings shown · "+m.description;
   for(const btn of ui.records.querySelectorAll(".record"))btn.setAttribute("aria-pressed",String(k===btn.dataset.metric&&!ui.year.value&&!ui.day.value));
   paintDetail();paintTable();draw();writeURL();
 }

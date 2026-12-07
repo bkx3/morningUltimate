@@ -119,6 +119,14 @@
     }
   ],
   "startDate": "2000-06-01",
-  "startDateStatus": "provisional",
-  "startDateNote": "June 2000 is an approximate coverage boundary requested by Brian; the official first-game date is unconfirmed."
+  "startDateStatus": "archive_coverage",
+  "startDateNote": "Coverage starts with the June 2000 backfill of the current M/W/F schedule. The game began in 1999; the founding month/day and schedule-expansion dates remain unconfirmed.",
+  "history": {
+    "foundingYear": 1999,
+    "foundingMonth": null,
+    "foundingDay": null,
+    "initialSchedule": "Wednesday mornings at rotating fields",
+    "laterSchedule": "Mondays and Wednesdays at Mayfield, with Fridays added later",
+    "scheduleChangeDates": null
+  }
 }

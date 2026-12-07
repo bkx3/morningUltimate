@@ -46,6 +46,8 @@
     "data/archive/weather-baseline.csv",
     "data/archive/weather-backfill-2000-2001.csv"
   ],
-  "provisionalStartDate": "2000-06-01",
-  "backfillProvenance": "data/archive/backfill-provenance.json"
+  "backfillProvenance": "data/archive/backfill-provenance.json",
+  "coverageStartDate": "2000-06-02",
+  "originalSnapshotStartDate": "2001-12-07",
+  "foundingYear": 1999
 }

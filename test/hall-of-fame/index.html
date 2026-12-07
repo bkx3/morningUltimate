@@ -83,7 +83,7 @@ details p{margin-top:.55rem;max-width:85ch}
 <header>
 <h1>Morning Ultimate Hall of Fame</h1>
 </header>
-<section id="records" class="records" aria-label="All-time records"></section>
+<section id="records" class="records" aria-label="Archive records"></section>
 <section id="explore" class="explore" aria-labelledby="explore-title">
 <h2 id="explore-title">Explore the games</h2>
 <div class="panel">
@@ -102,23 +102,24 @@ details p{margin-top:.55rem;max-width:85ch}
 <output id="zoomRange" aria-label="Dates shown in chart"></output>
 </div>
 <div class="chart-wrap">
-<canvas id="chart" tabindex="0" aria-label="Game weather scatter plot" aria-describedby="chartHelp chartTip">Chart unavailable. The sortable table below has the same data.</canvas>
+<canvas id="chart" tabindex="0" aria-label="Archive weather scatter plot" aria-describedby="chartHelp chartTip">Chart unavailable. The sortable table below has the same data.</canvas>
 <div id="chartTip" class="chart-tip" role="tooltip" hidden><strong id="hoverDate"></strong><span id="hoverValue"></span></div>
 </div>
 <p id="chartHelp" class="sr-only">Pinch or use + and − to zoom. Drag or scroll horizontally to pan when zoomed in. Tap a game to inspect it. Arrow keys select games; Home and End select the first and last visible game; 0 restores the full range.</p>
 <div class="game-detail" id="detail" aria-live="polite"><strong id="pickedDate"></strong><strong id="pickedValue"></strong><span class="mini" id="pickedContext"></span></div>
 <div class="list">
-<div class="listhead"><h3>Game log</h3><label>Sort <select id="sort"><option value="recent">Newest first</option><option value="old">Oldest first</option><option value="high">Highest value</option><option value="low">Lowest value</option></select></label></div>
-<div class="tablebox"><table><thead><tr><th scope="col">Game date</th><th scope="col" id="metricHead">Value</th></tr></thead><tbody id="rows"></tbody></table></div>
+<div class="listhead"><h3>Archive log</h3><label>Sort <select id="sort"><option value="recent">Newest first</option><option value="old">Oldest first</option><option value="high">Highest value</option><option value="low">Lowest value</option></select></label></div>
+<div class="tablebox"><table><thead><tr><th scope="col">Date</th><th scope="col" id="metricHead">Value</th></tr></thead><tbody id="rows"></tbody></table></div>
 <div class="pager"><button id="prev" class="control" type="button">Previous</button><span id="pageStatus" class="status" aria-live="polite"></span><button id="next" class="control" type="button">Next</button></div>
 </div>
 </div>
 <details><summary>How these records were made</summary>
-<p>The archive contains 4,081 mornings, starting provisionally in June 2000 while the official first-game date is being confirmed. It assumes the regular Mon/Wed/Fri schedule unless the group archive documents a gap or cancellation. It excludes the March 18–August 28, 2020 pause and two confirmed one-off cancellations, and includes Thanksgiving games played in 2023, 2024 and 2026 and the 7 a.m. game announced in 2022. Games at other start times, including Thanksgiving 2021 at 8 a.m., are outside this comparison. Mayfield is the fixed weather reference point, not a claim that every game took place there. Weather comes from <a href="https://open-meteo.com/en/docs/historical-weather-api">Open-Meteo / Copernicus ERA5</a>, not a sensor on the field. Cold and heat are the lower and higher of the 7 and 8 a.m. readings. Sustained wind averages those two readings. The gust is the higher of the two sampled gust values, not a measured peak for the full game. Precipitation and solar radiation cover the hour ending at 8 a.m.</p>
+<p>Playing since 1999. The game began on Wednesdays at rotating fields, expanded to Mondays and Wednesdays at Mayfield, and added Fridays later. The founding month and day and the dates of those schedule changes are still being confirmed.</p>
+<p>The weather archive covers 4,081 mornings from June 2, 2000 through December 4, 2026. The original snapshot begins in December 2001, with 237 earlier mornings added in a backfill. It applies today’s Mon/Wed/Fri, 7–8 a.m. schedule as a comparison baseline. Superlatives refer to dates in this archive. It excludes the March 18–August 28, 2020 pause and two confirmed one-off cancellations, and includes Thanksgiving games played in 2023, 2024 and 2026 and the 7 a.m. game announced in 2022. Games at other start times, including Thanksgiving 2021 at 8 a.m., are outside this comparison. Mayfield is the fixed weather reference point, not a claim that every game took place there. Weather comes from <a href="https://open-meteo.com/en/docs/historical-weather-api">Open-Meteo / Copernicus ERA5</a>, not a sensor on the field. Cold and heat are the lower and higher of the 7 and 8 a.m. readings. Sustained wind averages those two readings. The gust is the higher of the two sampled gust values, not a measured peak for the full game. Precipitation and solar radiation cover the hour ending at 8 a.m.</p>
 <p>December 2 and 4, 2026 use ECMWF IFS while ERA5 was unavailable. They remain in the explorer but are excluded from modeled weather records for a fair comparison. Daylight is calculated at Mayfield using the <a href="https://gmd-prod.cmdl.noaa.gov/grad/solcalc/calcdetails.html">standard sunrise convention</a>; it counts minutes after sunrise and doesn’t account for clouds, hills or lights. Use solar radiation to explore how much sunlight actually reached the surface in the model. Weather data used under <a href="https://open-meteo.com/en/pricing">CC BY 4.0</a>; filtered and aggregated here.</p>
 </details>
 <noscript><p>Turn on JavaScript to browse the archive.</p></noscript>
 </main>
-<script src="./hall.js?v=firstpull2" defer></script>
+<script src="./hall.js?v=archive-scope" defer></script>
 </body></html>
 

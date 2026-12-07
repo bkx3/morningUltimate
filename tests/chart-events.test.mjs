@@ -15,6 +15,7 @@ class Element {
   constructor() {
     this.listeners = new Map(); this.children = []; this.value = ""; this.captures = new Set();this.dataset = {};
     this.left = 20; this.top = 200; this.layoutWidth = 1000; this.layoutHeight = 365;
+    this.style = {};this.offsetWidth = 250;this.offsetHeight = 80;
     this.classList = { toggle() {}, add() {}, remove() {} };
   }
   addEventListener(name, fn) { this.listeners.set(name, [...(this.listeners.get(name) ?? []), fn]); }
@@ -147,4 +148,45 @@ test("clamping prevents pans outside the archive; changing year clears old gestu
   assert.equal(h.run("safariGesture"), null);
   assert.equal(h.domain()[0], Date.UTC(2020, 0, 1));
   assert.equal(h.domain()[1], Date.UTC(2021, 0, 1) - 1);
+});
+
+test("hover previews the date/value without selecting a game or paging the table", () => {
+  const h = harness(), selected = h.run("selected.iso"), page = h.run("page");
+  const p = h.run("points[1000]");
+  h.chart.dispatch("pointermove", { pointerType: "mouse", buttons: 0, clientX: p.x + 20, clientY: p.y + 200 });
+  assert.equal(h.elements.get("chartTip").hidden, false);
+  assert.equal(h.elements.get("hoverValue").textContent, "Low temperature · " + p.g.v[1] + "°F");
+  assert(h.elements.get("hoverDate").textContent.includes(p.g.iso.slice(0, 4)));
+  assert.equal(h.elements.get("hoverSource").textContent, "ERA5 weather estimate");
+  assert.equal(h.run("selected.iso"), selected);assert.equal(h.run("page"), page);
+  assert(parseFloat(h.elements.get("chartTip").style.left) >= 8);
+  h.chart.dispatch("pointerleave");assert(h.elements.get("chartTip").hidden);
+});
+
+test("tooltip labels daylight and fallback data and stays inside the plot", () => {
+  const h = harness();h.run('ui.metric.value="daylight";draw()');
+  const p = h.run("points.at(-1)");
+  const hover = () => h.chart.dispatch("pointermove", { pointerType: "mouse", buttons: 0, clientX: p.x + 20, clientY: p.y + 200 });
+  hover();assert.equal(h.elements.get("hoverSource").textContent, "Calculated daylight");
+  const tip = h.elements.get("chartTip");
+  assert(parseFloat(tip.style.left) + tip.offsetWidth <= 992);
+  assert(parseFloat(tip.style.top) + tip.offsetHeight <= 357);
+  h.chart.dispatch("keydown", { key: "Escape" });assert(tip.hidden);
+  h.run('ui.metric.value="cold";draw()');
+  const last = h.run("points.at(-1)");
+  h.chart.dispatch("pointermove", { pointerType: "mouse", buttons: 0, clientX: last.x + 20, clientY: last.y + 200 });
+  assert.equal(h.elements.get("hoverSource").textContent, "ECMWF IFS estimate");
+  h.run("zoomBy(.5)");assert(tip.hidden);
+});
+
+test("hover stays hidden for touch and during drag or native pinch", () => {
+  const h = harness(), p = h.run("points[1000]");
+  const event = { pointerType: "mouse", buttons: 0, clientX: p.x + 20, clientY: p.y + 200 };
+  h.chart.dispatch("pointermove", event);assert(!h.elements.get("chartTip").hidden);
+  h.chart.dispatch("pointermove", { ...event, pointerType: "touch" });assert(h.elements.get("chartTip").hidden);
+  h.chart.dispatch("pointermove", event);
+  h.chart.dispatch("pointerdown", { pointerType: "mouse", button: 0, pointerId: 1, ...event });
+  assert(h.elements.get("chartTip").hidden);
+  h.pointer(event.clientX,event.clientY);h.window.dispatch("gesturestart", { scale: 1 });
+  h.chart.dispatch("pointermove", event);assert(h.elements.get("chartTip").hidden);
 });

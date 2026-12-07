@@ -10,7 +10,7 @@ const metrics={
 };
 const records=[["cold","Coldest"],["heat","Hottest"],["wind","Windiest · sustained"],["gust","Biggest gust"],["daylight","Darkest"]];
 const $=id=>document.getElementById(id);
-const ui=Object.fromEntries(["records","metric","year","day","chart","chartTitle","coverage","detail","pickedDate","pickedValue","pickedContext","sort","metricHead","rows","prev","next","pageStatus","zoomIn","zoomOut","zoomReset","zoomRange","pauseKey"].map(id=>[id,$(id)]));
+const ui=Object.fromEntries(["records","metric","year","day","chart","chartTip","hoverDate","hoverValue","hoverSource","chartTitle","coverage","detail","pickedDate","pickedValue","pickedContext","sort","metricHead","rows","prev","next","pageStatus","zoomIn","zoomOut","zoomReset","zoomRange","pauseKey"].map(id=>[id,$(id)]));
 const defaults={metric:"cold",year:"",day:""};
 const clearButtons=[...document.querySelectorAll(".clear-filter")];
 const dayNames={1:"Monday",3:"Wednesday",4:"Thursday",5:"Friday"};
@@ -19,7 +19,7 @@ const formatShort=new Intl.DateTimeFormat("en-US",{month:"short",day:"numeric",y
 const formatAxis=new Intl.DateTimeFormat("en-US",{month:"short",timeZone:"UTC"});
 const pageSize=10;
 let games=[],shown=[],chron=[],sorted=[],selected=null,selectedIndex=-1,page=0,points=[];
-let ready=false, chartGeometry=null;
+let ready=false, chartGeometry=null, hovered=null;
 const ctx=ui.chart.getContext("2d");
 // Safari can target GestureEvents at the document and omit their coordinates.
 // Track the pointer on the window, including when the chart scrolls underneath it.
@@ -52,6 +52,7 @@ function fullDomain(){
 function clamp(n,a,b){return Math.min(b,Math.max(a,n));}
 function isZoomed(){return !!view&&view.span<fullDomain()[1]-fullDomain()[0]-DAY/100;}
 function setView(start,span){
+  hideHover();
   const [lo,hi]=fullDomain();
   span=clamp(span,Math.min(14*DAY,hi-lo),hi-lo);
   view={start:clamp(start,lo,hi-span),span};
@@ -213,15 +214,47 @@ function draw(){
   ctx.fillStyle=col("--dot");ctx.globalAlpha=chron.length>1000?.39:.59;ctx.beginPath();
   for(const g of visibleChron){const x=px(g.t),y=py(g.v[m.index]);points.push({x,y,g});ctx.moveTo(x+radius,y);ctx.arc(x,y,radius,0,Math.PI*2);}
   ctx.fill();ctx.globalAlpha=1;
+  const preview=points.find(p=>p.g===hovered);
+  if(preview){ctx.strokeStyle=col("--accent");ctx.lineWidth=2;ctx.beginPath();ctx.arc(preview.x,preview.y,5,0,2*Math.PI);ctx.stroke();ctx.lineWidth=1;}
   if(selected&&selected.t>=t0&&selected.t<=t1){const x=px(selected.t),y=py(selected.v[m.index]);ctx.strokeStyle=col("--accent");ctx.lineWidth=1.5;ctx.beginPath();ctx.setLineDash([3,4]);ctx.moveTo(x,y0);ctx.lineTo(x,y1);ctx.stroke();ctx.setLineDash([]);ctx.beginPath();ctx.arc(x,y,6,0,2*Math.PI);ctx.fillStyle=col("--sheet");ctx.fill();ctx.stroke();ctx.lineWidth=1;}
 }
-ui.chart.addEventListener("click",event=>{
-  if(Date.now()<ignoreClickUntil||!chartGeometry||!points.length)return;const b=ui.chart.getBoundingClientRect(),x=event.clientX-b.left,y=event.clientY-b.top;
-  const {x0,x1,y0,y1}=chartGeometry;if(x<x0-8||x>x1+8||y<y0-8||y>y1+8)return;
+function nearestPoint(event,radius=Infinity){
+  if(!chartGeometry||!points.length)return null;
+  const b=ui.chart.getBoundingClientRect(),x=event.clientX-b.left,y=event.clientY-b.top;
+  const {x0,x1,y0,y1}=chartGeometry;if(x<x0-8||x>x1+8||y<y0-8||y>y1+8)return null;
   const distance=p=>(p.x-x)**2+(p.y-y)**2;
-  const best=points.reduce((a,p)=>distance(p)<distance(a)?p:a,points[0]);updateSelected(best.g,{locate:true});
+  const best=points.reduce((a,p)=>distance(p)<distance(a)?p:a,points[0]);
+  return distance(best)<=radius*radius?best:null;
+}
+function hideHover(){
+  const previous=hovered;hovered=null;ui.chartTip.hidden=true;
+  if(previous)requestDraw();
+}
+function showHover(event){
+  if(event.pointerType==="touch"||event.buttons||drag||touch||safariGesture)return hideHover();
+  const point=nearestPoint(event,14);if(!point)return hideHover();
+  const row=point.g,m=metrics[ui.metric.value];
+  if(hovered!==row){hovered=row;requestDraw();}
+  ui.hoverDate.textContent=formatFull.format(row.t);
+  ui.hoverValue.textContent=m.label+" · "+fmt(row.v[m.index],m);
+  ui.hoverSource.textContent=ui.metric.value==="daylight"?"Calculated daylight":row.v[11]?"ECMWF IFS estimate":"ERA5 weather estimate";
+  ui.chartTip.hidden=false;
+  const width=ui.chartTip.offsetWidth,height=ui.chartTip.offsetHeight,g=chartGeometry;
+  const left=point.x+width+20>g.w?point.x-width-12:point.x+12;
+  const top=point.y-height-12<8?point.y+12:point.y-height-12;
+  ui.chartTip.style.left=clamp(left,8,Math.max(8,g.w-width-8))+"px";
+  ui.chartTip.style.top=clamp(top,8,Math.max(8,g.h-height-8))+"px";
+}
+ui.chart.addEventListener("pointermove",showHover);
+ui.chart.addEventListener("pointerleave",hideHover);
+ui.chart.addEventListener("pointerdown",hideHover);
+window.addEventListener("scroll",hideHover,{capture:true,passive:true});
+ui.chart.addEventListener("click",event=>{
+  if(Date.now()<ignoreClickUntil)return;
+  const point=nearestPoint(event);if(point)updateSelected(point.g,{locate:true});
 });
 ui.chart.addEventListener("keydown",event=>{
+  if(event.key==="Escape"){hideHover();return;}
   if(["+","=","-","0"].includes(event.key)){event.preventDefault();if(event.key==="0")resetView();else zoomBy(event.key==="-"?1.8:1/1.8);return;}
   if(!["ArrowLeft","ArrowRight","Home","End"].includes(event.key)||!visibleChron.length)return;
   event.preventDefault();
@@ -266,7 +299,7 @@ function finishDrag(){
   if(drag&&ui.chart.hasPointerCapture(drag.id))ui.chart.releasePointerCapture(drag.id);
   drag=null;ui.chart.classList.remove("dragging");
 }
-function cancelInteractions(){finishDrag();touch=null;safariGesture=null;}
+function cancelInteractions(){finishDrag();touch=null;safariGesture=null;hideHover();}
 ui.chart.addEventListener("pointerup",finishDrag);
 ui.chart.addEventListener("pointercancel",finishDrag);
 ui.chart.addEventListener("lostpointercapture",finishDrag);
@@ -312,7 +345,7 @@ window.addEventListener("gesturestart",e=>{
   const position=chartPosition(e);if(!position)return;
   e.preventDefault();
   if(touch?.kind==="pinch")return;
-  finishDrag();beginSafariGesture(e,position);ignoreClickUntil=Date.now()+500;
+  hideHover();finishDrag();beginSafariGesture(e,position);ignoreClickUntil=Date.now()+500;
 },{capture:true,passive:false});
 window.addEventListener("gesturechange",e=>{
   if(!ready||!chartGeometry)return;
@@ -349,7 +382,7 @@ async function start(){
   });
   ui.prev.addEventListener("click",()=>{if(page>0){page--;paintTable();}});
   ui.next.addEventListener("click",()=>{if((page+1)*pageSize<sorted.length){page++;paintTable();}});
-  new ResizeObserver(draw).observe(ui.chart);
+  new ResizeObserver(()=>{hideHover();draw();}).observe(ui.chart);
   matchMedia("(prefers-color-scheme: dark)").addEventListener("change",draw);
   const exact=q.get("date")??(Object.hasOwn(metrics,key)&&!ui.year.value&&!ui.day.value?recordFor(key)?.iso:null);
   filter(exact);

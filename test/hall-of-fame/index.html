@@ -47,6 +47,10 @@ select,.control{min-height:44px;background:var(--bg);border:1px solid var(--edge
 #chart{display:block;width:100%;height:clamp(230px,40vw,365px);touch-action:pan-y;cursor:crosshair;user-select:none;-webkit-user-select:none}
 #chart.zoomed{cursor:grab}
 #chart.dragging{cursor:grabbing}
+.chart-wrap{position:relative}
+.chart-tip{position:absolute;z-index:2;display:grid;gap:.12rem;width:max-content;max-width:calc(100% - 16px);padding:.6rem .75rem;border:1px solid var(--accent);border-radius:.35rem;background:var(--sheet);color:var(--in);box-shadow:0 3px 14px #0002;pointer-events:none;font-size:.84rem;line-height:1.35}
+.chart-tip[hidden]{display:none}
+.chart-tip strong{font-size:.88rem}.chart-tip small{color:var(--dim);font-size:.76rem}
 .zoom-tools{display:flex;align-items:center;gap:.4rem;flex-wrap:wrap;margin:.55rem 0 .05rem}
 .zoom-tools button{min-width:44px;min-height:44px;padding:0 .5rem;border:1px solid var(--edge);border-radius:.28rem;background:var(--bg);cursor:pointer}
 .zoom-tools button:disabled{opacity:.45;cursor:default}
@@ -96,7 +100,10 @@ details p{margin-top:.55rem;max-width:85ch}
 <button id="zoomReset" type="button" hidden>Full range</button>
 <output id="zoomRange" aria-label="Dates shown in chart"></output>
 </div>
-<canvas id="chart" tabindex="0" aria-label="Game weather scatter plot" aria-describedby="chartHelp">Chart unavailable. The sortable table below has the same data.</canvas>
+<div class="chart-wrap">
+<canvas id="chart" tabindex="0" aria-label="Game weather scatter plot" aria-describedby="chartHelp chartTip">Chart unavailable. The sortable table below has the same data.</canvas>
+<div id="chartTip" class="chart-tip" role="tooltip" hidden><strong id="hoverDate"></strong><span id="hoverValue"></span><small id="hoverSource"></small></div>
+</div>
 <p id="chartHelp" class="sr-only">Pinch or use + and − to zoom. Drag or scroll horizontally to pan when zoomed in. Tap a game to inspect it. Arrow keys select games; Home and End select the first and last visible game; 0 restores the full range.</p>
 <p id="pauseKey" class="pause-key" hidden>COVID pause · Mar 18–Aug 28, 2020</p>
 <div class="game-detail" id="detail" aria-live="polite"><strong id="pickedDate"></strong><strong id="pickedValue"></strong><span class="mini" id="pickedContext"></span></div>
@@ -112,6 +119,6 @@ details p{margin-top:.55rem;max-width:85ch}
 </details>
 <noscript><p>Turn on JavaScript to browse the archive.</p></noscript>
 </main>
-<script src="./hall.js?v=gesture3" defer></script>
+<script src="./hall.js?v=hover1" defer></script>
 </body></html>
 

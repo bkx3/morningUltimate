@@ -311,13 +311,14 @@
         }
 
         .location-link {
-          max-width: 340px;
-          grid-template-columns: auto 1fr;
-          text-align: left;
+          display: inline-block;
+          max-width: min(100%, 340px);
+          text-align: center;
         }
 
         .location-link svg {
-          margin-top: 0.08em;
+          margin-inline-end: 0.25em;
+          vertical-align: -0.13em;
         }
 
         .actions {

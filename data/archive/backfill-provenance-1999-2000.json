@@ -1,0 +1,84 @@
+{
+  "purpose": "Extend modeled weather coverage to June 1999 using the current Monday, Wednesday and Friday schedule.",
+  "gameCoverage": {
+    "first": "1999-06-02",
+    "last": "2000-05-31",
+    "count": 157
+  },
+  "weatherSource": "Open-Meteo historical archive, ERA5",
+  "requests": [
+    {
+      "url": "https://archive-api.open-meteo.com/v1/archive?latitude=37.4229218&longitude=-122.1435578&start_date=1999-06-01&end_date=1999-12-31&hourly=temperature_2m%2Cwind_speed_10m%2Cprecipitation%2Cshortwave_radiation%2Cwind_gusts_10m&models=era5&temperature_unit=fahrenheit&wind_speed_unit=mph&timezone=UTC",
+      "parameters": {
+        "latitude": 37.4229218,
+        "longitude": -122.1435578,
+        "start_date": "1999-06-01",
+        "end_date": "1999-12-31",
+        "hourly": "temperature_2m,wind_speed_10m,precipitation,shortwave_radiation,wind_gusts_10m",
+        "models": "era5",
+        "temperature_unit": "fahrenheit",
+        "wind_speed_unit": "mph",
+        "timezone": "UTC"
+      },
+      "retrievedAt": "2026-12-07T20:44:29.544875+00:00",
+      "sha256": "7f45891f8c7d459c9696fea3af6c2de08b604821df0cb5b8a7e8841a2af25c5f",
+      "sourceMetadata": {
+        "latitude": 37.5,
+        "longitude": -122.25,
+        "generationtime_ms": 0.3427267074584961,
+        "utc_offset_seconds": 0,
+        "timezone": "GMT",
+        "timezone_abbreviation": "GMT",
+        "elevation": 11.0,
+        "hourly_units": {
+          "time": "iso8601",
+          "temperature_2m": "\u00b0F",
+          "wind_speed_10m": "mp/h",
+          "precipitation": "mm",
+          "shortwave_radiation": "W/m\u00b2",
+          "wind_gusts_10m": "mp/h"
+        }
+      },
+      "hours": 5136
+    },
+    {
+      "url": "https://archive-api.open-meteo.com/v1/archive?latitude=37.4229218&longitude=-122.1435578&start_date=2000-01-01&end_date=2000-06-02&hourly=temperature_2m%2Cwind_speed_10m%2Cprecipitation%2Cshortwave_radiation%2Cwind_gusts_10m&models=era5&temperature_unit=fahrenheit&wind_speed_unit=mph&timezone=UTC",
+      "parameters": {
+        "latitude": 37.4229218,
+        "longitude": -122.1435578,
+        "start_date": "2000-01-01",
+        "end_date": "2000-06-02",
+        "hourly": "temperature_2m,wind_speed_10m,precipitation,shortwave_radiation,wind_gusts_10m",
+        "models": "era5",
+        "temperature_unit": "fahrenheit",
+        "wind_speed_unit": "mph",
+        "timezone": "UTC"
+      },
+      "retrievedAt": "2026-12-07T20:44:34.423942+00:00",
+      "sha256": "40e76362a9ba181ca83f61d6f1079557b2df80d3a6203b58b3a116b5d28f67f4",
+      "sourceMetadata": {
+        "latitude": 37.5,
+        "longitude": -122.25,
+        "generationtime_ms": 0.27251243591308594,
+        "utc_offset_seconds": 0,
+        "timezone": "GMT",
+        "timezone_abbreviation": "GMT",
+        "elevation": 11.0,
+        "hourly_units": {
+          "time": "iso8601",
+          "temperature_2m": "\u00b0F",
+          "wind_speed_10m": "mp/h",
+          "precipitation": "mm",
+          "shortwave_radiation": "W/m\u00b2",
+          "wind_gusts_10m": "mp/h"
+        }
+      },
+      "hours": 3696
+    }
+  ],
+  "airportObservations": "No airport reports fetched for this period.",
+  "validation": {
+    "calibrationDate": "2000-06-02",
+    "calibration": "All 32 source fields match the first row in weather-backfill-2000-2001.csv. The overlap is excluded from the new CSV."
+  }
+}

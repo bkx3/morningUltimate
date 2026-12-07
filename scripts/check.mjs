@@ -19,10 +19,10 @@ for (const path of ["test/hall-of-fame/hall.js", "scripts/set-weather-message.mj
 }
 const rows = JSON.parse(await readFile(new URL("test/hall-of-fame/games.json", root), "utf8"));
 const dates = rows.map(row => row[0]);
-assert.equal(rows.length, 4081, "Archive size changed; review provenance before updating this baseline.");
+assert.equal(rows.length, 4238, "Archive size changed; review provenance before updating this baseline.");
 assert.equal(new Set(dates).size, dates.length, "Duplicate game dates");
 assert.deepEqual(dates, [...dates].sort(), "Archive must be chronological");
-assert.equal(dates[0], "2000-06-02");
+assert.equal(dates[0], "1999-06-02");
 assert.equal(dates.at(-1), "2026-12-04");
 for (const row of rows) {
   assert.match(row[0], /^\d{4}-\d{2}-\d{2}$/);
@@ -43,4 +43,4 @@ for (const file of provenance.sourceFiles) {
 const reproduction = spawnSync("python3", ["scripts/archive/export_site.py", "--check"], { cwd: root, encoding: "utf8" });
 assert.equal(reproduction.status, 0, reproduction.stderr || reproduction.stdout || String(reproduction.error));
 assert.equal(rows.length, provenance.siteRowCount);
-console.log("Syntax, source provenance and archive reproduction passed (4,081 games; exceptions preserved).");
+console.log(`Syntax, source provenance and archive reproduction passed (${rows.length.toLocaleString("en-US")} archive mornings; exceptions preserved).`);

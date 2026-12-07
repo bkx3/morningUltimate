@@ -15,8 +15,8 @@ production bundle. GitHub Pages serves committed files from `main`.
 | `scripts/archive/` | Recovered original builder, source notes and offline site exporter |
 | `data/archive/` | Weather source snapshot, original summary, provenance and schedule exceptions |
 
-The game began in 1999. The current weather archive includes a June 2000 backfill
-alongside the original December 2001 snapshot. See `docs/ARCHIVE.md` for the
+The game began in 1999. The current weather archive reaches June 1999 through two backfills
+extending the original December 2001 snapshot. See `docs/ARCHIVE.md` for the
 historical schedule, coverage and download/build commands.
 
 Start with `git status --short --branch`; preserve uncommitted work. On clean main,

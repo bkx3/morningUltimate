@@ -8,9 +8,9 @@ at Mayfield followed, with Fridays added later. The founding month and day and
 the dates of those schedule changes remain unconfirmed.
 
 The original weather snapshot starts on December 7, 2001. The current staging
-archive includes a later backfill requested by Brian and contains 4,081 dates
-from June 2, 2000 through December 4, 2026. `startDate` is June 1, 2000, the
-coverage boundary for that backfill.
+archive contains 4,238 mornings from Wednesday, June 2, 1999 through December 4,
+2026. The weather coverage boundary is June 1, 1999. June 2 is the first
+scheduled morning in that range. The date of the first game is still unknown.
 
 The comparison baseline applies today's Monday/Wednesday/Friday, 7–8 a.m. schedule
 in `America/Los_Angeles`. Historical weekdays and venues evolved, so this calendar
@@ -79,8 +79,8 @@ uses reports timestamped in [07:00, 08:00) Pacific, converts knots to mph and ke
 missing/unreported readings blank. The snapshot has temperature observations for
 3,305 of its 3,913 baseline dates; these coverage counts include dates later excluded
 from the site. Airport values are not included in the site's modeled record rankings.
-Airport reports were not fetched for the June 2000–December 2001 extension;
-the new source rows retain missing airport values rather than filling with zeros.
+The June 1999–December 2001 backfills contain modeled weather and calculated
+daylight only. Airport observations for those rows are missing.
 
 Daylight uses the [standard sunrise convention](https://gmd-prod.cmdl.noaa.gov/grad/solcalc/calcdetails.html)
 at Mayfield. Count only minutes after sunrise inside 7–8 a.m.: sunrise at 7:20
@@ -108,11 +108,16 @@ original 3,844 dates, remove 71 COVID slots and two cancellations, then add four
 extras. The source summary's counts/rankings describe the unfiltered baseline,
 so it must not replace the site's corrected records.
 
-The June 2000 extension adds 237 regular mornings through December 5, 2001, using
-`data/archive/weather-backfill-2000-2001.csv`. The two source CSVs total 4,150
-regular slots; applying the same exclusions and extras produces 4,081 site dates.
-All original 3,844 site rows remain unchanged. The extended modeled heat record is
-81.7°F on June 14, 2000; the other record cards retain their previous dates/values.
+Two additional source CSVs extend the weather coverage:
+
+| Source in `data/archive/` | First and last scheduled mornings | Added mornings |
+| --- | --- | ---: |
+| `weather-backfill-1999-2000.csv` | June 2, 1999–May 31, 2000 | 157 |
+| `weather-backfill-2000-2001.csv` | June 2, 2000–December 5, 2001 | 237 |
+
+The three source CSVs cover 4,307 regular mornings. Removing the 71 COVID slots
+and two cancellations, then adding the four Thursday exceptions, yields 4,238
+archive dates.
 
 `data/archive/schedule-exceptions.json` records those exclusions, special-game
 times, play/announcement status and the excluded 8 a.m. Thanksgiving game. The
@@ -160,25 +165,25 @@ receipts. `build.py` keeps the recovered calculations and adds `--start` while
 preserving its original positional arguments. Its daylight-saving assertion now
 accepts a period containing only one UTC offset, as well as periods spanning both.
 
-The June backfill used:
+Rebuild the June 1999 extension from ERA5 with:
 
 ```sh
-python3 scripts/archive/fetch_era5.py 2000-06-01 2001-12-07 /tmp/ultimate-raw
+python3 scripts/archive/fetch_era5.py 1999-06-01 2000-06-02 /tmp/ultimate-raw-1999
+printf '%s\n' 'station,valid,tmpf,sknt,gust,p01i' > /tmp/ultimate-raw-1999/pao.csv
+python3 scripts/archive/build.py /tmp/ultimate-raw-1999 /tmp/ultimate-backfill-1999 2000-06-01 --start 1999-06-01
 ```
 
-Supply `pao.csv` separately for observed airport data. For an explicitly modeled-only
-backfill, an empty CSV with the `station,valid,tmpf,sknt,gust,p01i` header produces
-missing airport observations. Then build the requested date range:
+The header-only airport input leaves observations missing. June 2, 2000 was
+downloaded for comparison with the first row of the adjoining CSV. Building
+that date separately reproduced all 32 fields. The exported extension ends on
+May 31, the last scheduled morning before the overlap. Request parameters, units,
+grid point, raw-response hashes and retrieval times are in
+`data/archive/backfill-provenance-1999-2000.json`.
 
-```sh
-python3 scripts/archive/build.py /tmp/ultimate-raw /tmp/ultimate-backfill 2001-12-06 --start 2000-06-01
-```
-
-December 7 was downloaded only to calibrate against the existing boundary row.
-All its non-airport fields, including sunrise, matched the frozen source exactly.
-Requests, UTC offset, units, returned grid point/elevation, timestamps and raw-response
-hashes are recorded in `data/archive/backfill-provenance.json`. Raw responses live
-in the build workspace; the derived source CSV is the durable offline input.
+To reproduce the June 2000 extension, use separate input and output directories,
+download June 1, 2000 through December 7, 2001, and build through December 6,
+2001. The December 7 comparison matched every non-airport field in the original
+snapshot. Its retrieval receipts are in `data/archive/backfill-provenance.json`.
 
 When the founding month/day or schedule-change dates are confirmed, update the
 history fields in `schedule-exceptions.json`. Any change to weather coverage needs

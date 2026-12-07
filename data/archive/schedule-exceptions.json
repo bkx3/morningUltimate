@@ -118,9 +118,9 @@
       "reason": "Outside the 7\u20138 a.m. comparison"
     }
   ],
-  "startDate": "2000-06-01",
+  "startDate": "1999-06-01",
   "startDateStatus": "archive_coverage",
-  "startDateNote": "Coverage starts with the June 2000 backfill of the current M/W/F schedule. The game began in 1999; the founding month/day and schedule-expansion dates remain unconfirmed.",
+  "startDateNote": "June 1999 sets the weather coverage boundary for the current M/W/F comparison schedule. The founding month and day and the dates when Mondays and Fridays were added are unknown.",
   "history": {
     "foundingYear": 1999,
     "foundingMonth": null,

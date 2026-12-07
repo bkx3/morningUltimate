@@ -4,6 +4,27 @@ Static site for the Palo Alto morning Ultimate pickup game.
 
 The site is designed to be hosted from GitHub Pages at `morningultimate.com`.
 
+## Development and staging
+
+There is no compilation or production build: GitHub Pages serves the committed files from `main`.
+
+- Production: `/` (`index.html`). Explicit launch approval is required to replace it.
+- Homepage design preview: `/test/` (`test/index.html`). These are sample scenarios, not live forecasts.
+- Hall of Fame preview: `/test/hall-of-fame/`. The archive comes from its local `games.json`.
+
+Run the checks with Node 22 or newer:
+
+```sh
+node scripts/check.mjs
+node --test tests/*.test.mjs
+```
+
+For a local preview, run `python3 -m http.server 4173 --bind 127.0.0.1` from the
+repository root and open `http://127.0.0.1:4173/test/hall-of-fame/`.
+The same files can be reviewed [online](https://morningultimate.com/test/hall-of-fame/).
+See [development and deployment](docs/DEVELOPMENT.md) for the staging and launch
+checklists, and [the archive guide](docs/ARCHIVE.md) for sources and schedule exceptions.
+
 ## Apple Maps
 
 The map area is Apple Maps-only. A live embedded Apple map requires a MapKit JS token from Apple Developer; once available, set `window.MORNING_ULTIMATE_MAPKIT_TOKEN` before the closing page script in `index.html`.

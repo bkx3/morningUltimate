@@ -1,0 +1,150 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+import vm from "node:vm";
+
+// Exercise the real handlers without a browser. Native Safari input and layout
+// still require a trackpad check on staging; these tests do not simulate Safari.
+const root = new URL("../", import.meta.url);
+const source = (await readFile(new URL("test/hall-of-fame/hall.js", root), "utf8"))
+  .replace(/start\(\)\.catch\([\s\S]*$/, "");
+const archive = JSON.parse(await readFile(new URL("test/hall-of-fame/games.json", root), "utf8"));
+const DAY = 86400000;
+
+class Element {
+  constructor() {
+    this.listeners = new Map(); this.children = []; this.value = ""; this.captures = new Set();this.dataset = {};
+    this.left = 20; this.top = 200; this.layoutWidth = 1000; this.layoutHeight = 365;
+    this.classList = { toggle() {}, add() {}, remove() {} };
+  }
+  addEventListener(name, fn) { this.listeners.set(name, [...(this.listeners.get(name) ?? []), fn]); }
+  dispatch(type, properties = {}) {
+    const e = { type, defaultPrevented: false, preventDefault() { this.defaultPrevented = true; },
+      composedPath: () => [this], ...properties };
+    for (const fn of this.listeners.get(type) ?? []) fn(e);
+    return e;
+  }
+  getBoundingClientRect() { return { left: this.left, top: this.top, width: this.layoutWidth, height: this.layoutHeight, right: this.left + this.layoutWidth, bottom: this.top + this.layoutHeight }; }
+  getContext() { return new Proxy({}, { get: (target, key) => target[key] ?? (() => {}) }); }
+  setPointerCapture(id) { this.captures.add(id); }
+  hasPointerCapture(id) { return this.captures.has(id); }
+  releasePointerCapture(id) { this.captures.delete(id); }
+  append(...nodes) { this.children.push(...nodes); }
+  replaceChildren(...nodes) { this.children = nodes; }
+  querySelectorAll() { return []; }
+  setAttribute() {}
+  focus() {}
+}
+function harness() {
+  const elements = new Map(), window = new Element(), documentElement = new Element();
+  const document = {
+    documentElement,
+    getElementById(id) { if (!elements.has(id)) elements.set(id, new Element()); return elements.get(id); },
+    querySelectorAll: () => [], createElement: () => new Element(), createDocumentFragment: () => new Element(),
+  };
+  let frames = [], now = 1000;
+  const context = vm.createContext({ document, window, archive, Intl, URL, URLSearchParams,
+    devicePixelRatio: 2, performance: { now: () => now },
+    requestAnimationFrame: fn => { frames.push(fn); return frames.length; },
+    getComputedStyle: () => ({ getPropertyValue: () => "#333" }),
+    location: { href: "https://morningultimate.com/test/hall-of-fame/" }, history: { replaceState() {} },
+  });
+  const run = expression => vm.runInContext(expression, context);
+  run(source);
+  run(`ui.metric.value="cold"; ui.sort.value="low";
+    games=archive.map(v=>{const t=Date.parse(v[0]+"T00:00:00Z");return {v,iso:v[0],t,day:new Date(t).getUTCDay()};});
+    chron=games;shown=games;sorted=games;selected=games[2000];ready=true;draw();`);
+  const chart = elements.get("chart");
+  return { run, chart, window, elements,
+    flush() { const callbacks = frames; frames = []; callbacks.forEach(fn => fn()); },
+    advance(ms) { now += ms; },
+    domain: () => Array.from(run("visibleDomain()")),
+    wheel(properties = {}) { return window.dispatch("wheel", { clientX: 520, clientY: 300, deltaX: 0, deltaY: 0, deltaMode: 0, ...properties }); },
+    pointer(x = 520, y = 300) { window.dispatch("pointermove", { clientX: x, clientY: y }); },
+  };
+}
+function near(actual, expected) { assert(Math.abs(actual - expected) < 0.01, `${actual} ≠ ${expected}`); }
+
+test("zoom buttons and keyboard obey the full range and fourteen-day limit", () => {
+  const h = harness(), initial = h.domain();
+  h.elements.get("zoomIn").dispatch("click");h.flush();
+  near(h.domain()[1] - h.domain()[0], (initial[1] - initial[0]) / 1.8);
+  for (let i = 0; i < 30; i++) h.chart.dispatch("keydown", { key: "+" });
+  h.flush();near(h.domain()[1] - h.domain()[0], 14 * DAY);
+  assert(h.elements.get("zoomIn").disabled);
+  h.chart.dispatch("keydown", { key: "0" });
+  assert.deepEqual(h.domain(), initial);
+});
+test("Safari document gestures use the pointer and preserve the date under it", () => {
+  const h = harness();h.pointer();
+  const original = h.domain(), at = (520 - 20 - 54) / (1000 - 13 - 54);
+  const anchor = original[0] + (original[1] - original[0]) * at;
+  assert(h.window.dispatch("gesturestart", { clientX: 0, clientY: 0, scale: 1 }).defaultPrevented);
+  for (const scale of [1.2, 2, 4]) {
+    assert(h.window.dispatch("gesturechange", { clientX: 0, clientY: 0, scale }).defaultPrevented);
+    h.flush();const [a, b] = h.domain();
+    near(b - a, (original[1] - original[0]) / scale);
+    near(a + (b - a) * at, anchor);
+  }
+  const end = h.domain();h.wheel({ ctrlKey: true, deltaY: -20 });
+  assert.deepEqual(h.domain(), end, "Duplicate wheel events must not apply a second zoom");
+  assert(h.window.dispatch("gestureend").defaultPrevented);
+  h.wheel({ ctrlKey: true, deltaY: -20 });assert.deepEqual(h.domain(), end);
+  h.advance(150);h.wheel({ ctrlKey: true, deltaY: -20 });
+  assert(h.domain()[1] - h.domain()[0] < end[1] - end[0]);
+});
+test("pinches outside the plot leave page gestures alone, including after scroll", () => {
+  const h = harness(), original = h.domain();h.pointer(5, 5);
+  assert(!h.window.dispatch("gesturestart", { scale: 1 }).defaultPrevented);
+  assert(!h.wheel({ clientX: 5, clientY: 5, ctrlKey: true, deltaY: -20 }).defaultPrevented);
+  h.pointer();h.chart.top = 700;
+  assert(!h.window.dispatch("gesturestart", { scale: 1 }).defaultPrevented);
+  assert.deepEqual(h.domain(), original);
+});
+test("wheel zoom keeps its anchor; horizontal scrub is reversible and keeps selection", () => {
+  const h = harness(), original = h.domain(), at = (520 - 20 - 54) / 933;
+  const anchor = original[0] + (original[1] - original[0]) * at;
+  assert(h.wheel({ ctrlKey: true, deltaY: -80 }).defaultPrevented);h.flush();
+  const [a, b] = h.domain(), selected = h.run("selected.iso");
+  near(a + (b - a) * at, anchor);
+  const point = h.run("points[Math.floor(points.length/2)]");
+  assert(h.wheel({ deltaX: 30 }).defaultPrevented);h.flush();
+  near(h.domain()[0] - a, (b - a) * 30 / 933);
+  near(h.domain()[1] - h.domain()[0], b - a);
+  near(h.run(`points.find(p=>p.g.iso===${JSON.stringify(point.g.iso)}).y`), point.y);
+  h.wheel({ deltaX: -30 });h.flush();near(h.domain()[0], a);
+  assert.equal(h.run("selected.iso"), selected);
+  assert(!h.wheel({ deltaY: 50 }).defaultPrevented, "Vertical page scrolling must remain available");
+});
+test("mouse drag keeps its original pixel-to-date mapping and suppresses the trailing click", () => {
+  const h = harness();h.run("zoomBy(.1)");h.flush();
+  const original = h.domain(), selected = h.run("selected.iso");
+  h.chart.dispatch("pointerdown", { pointerType: "mouse", button: 0, pointerId: 1, clientX: 520 });
+  for (const x of [530, 540, 550]) { h.chart.dispatch("pointermove", { pointerId: 1, clientX: x });h.flush(); }
+  near(h.domain()[0], original[0] - (original[1] - original[0]) * 30 / 933);
+  h.chart.dispatch("pointerup");h.chart.dispatch("click", { clientX: 520, clientY: 300 });
+  assert.equal(h.run("selected.iso"), selected);
+  assert(!h.chart.hasPointerCapture(1));
+});
+test("touch pinch can transition to one-finger pan without resetting its range", () => {
+  const h = harness();
+  const touches = distance => [{ clientX: 520 - distance / 2, clientY: 300 }, { clientX: 520 + distance / 2, clientY: 300 }];
+  const initial = h.domain();
+  h.chart.dispatch("touchstart", { touches: touches(100) });
+  h.chart.dispatch("touchmove", { touches: touches(200) });h.flush();
+  const pinch = h.domain();near(pinch[1] - pinch[0], (initial[1] - initial[0]) / 2);
+  h.chart.dispatch("touchend", { touches: [{ clientX: 620, clientY: 300 }] });
+  assert.deepEqual(h.domain(), pinch);
+  h.chart.dispatch("touchmove", { touches: [{ clientX: 640, clientY: 300 }] });h.flush();
+  near(h.domain()[0], pinch[0] - (pinch[1] - pinch[0]) * 20 / 933);
+});
+test("clamping prevents pans outside the archive; changing year clears old gestures", () => {
+  const h = harness(), full = h.domain();
+  h.run("setView(games[0].t,14*86400000)");h.flush();
+  h.wheel({ deltaX: -1000 });near(h.domain()[0], full[0]);
+  h.pointer();h.window.dispatch("gesturestart", { scale: 1 });
+  h.elements.get("year").value = "2020";h.run("filter()");
+  assert.equal(h.run("safariGesture"), null);
+  assert.equal(h.domain()[0], Date.UTC(2020, 0, 1));
+  assert.equal(h.domain()[1], Date.UTC(2021, 0, 1) - 1);
+});

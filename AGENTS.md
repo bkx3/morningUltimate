@@ -1,0 +1,16 @@
+# Morning Ultimate
+
+- Read `README.md`, `docs/DEVELOPMENT.md` and `docs/ARCHIVE.md` before changing the site.
+- Production `/` stays unchanged until Brian explicitly approves launch. Staging is
+  under `test/`. A push to `main` publishes both trees, so check the complete diff.
+- Preserve the approved homepage design, regular-weight Hall of Fame filters,
+  reserved space for small × controls, and the existing record-first order.
+- Run `node scripts/check.mjs` and `node --test tests/*.test.mjs` for chart changes.
+  Event tests cannot validate native Safari gestures. Get Brian's trackpad check
+  on the agreed preview before treating the Safari bugs as resolved.
+- Keep `test/hall-of-fame/games.json` intact until the original archive/backfill
+  scripts are recovered. Ask Brian for them before rebuilding the pipeline.
+- Preserve COVID and individual cancellations, Thanksgiving exceptions, play
+  evidence labels, the 7–8 a.m. window, and modeled-weather attribution.
+- Serve prepared weather data locally. Do not publish private group messages,
+  contact information or raw source archives.

@@ -29,11 +29,12 @@ h2{font-size:clamp(1.55rem,4vw,2.4rem);letter-spacing:-.035em;line-height:1.1}
 .explore>.panel{margin-top:.85rem}
 .panel{background:var(--sheet);border:1px solid var(--edge);border-radius:.55rem;padding:clamp(.75rem,2vw,1.25rem)}
 .filters{display:flex;flex-wrap:wrap;align-items:end;gap:.65rem .85rem}
-.filter{display:grid;grid-template-rows:auto 44px;gap:.24rem;min-width:0}
+.filter{display:grid;grid-template-rows:auto 44px;gap:.24rem;min-width:0;flex:0 1 10rem}
+.filter:first-child{flex-basis:22rem}.filter:last-child{flex-basis:17rem}
 .filter label{font-size:.82rem;color:var(--dim)}
 .picker{display:flex;align-items:center;gap:.2rem;min-width:0;height:44px}
-.picker select{min-width:0;height:44px;box-sizing:border-box}
-.clear-filter{display:grid;place-items:center;flex:0 0 44px;min-width:44px;height:44px;padding:0;border:0;background:none;cursor:pointer}
+.picker select{min-width:0;width:100%;flex:1 1 0;height:44px;box-sizing:border-box}
+.clear-filter{display:grid;place-items:center;flex:0 0 32px;min-width:32px;height:44px;padding:0;border:0;background:none;cursor:pointer}
 .clear-filter[hidden]{display:grid;visibility:hidden;pointer-events:none}
 .clear-filter span{width:24px;height:24px;border:1px solid var(--edge);border-radius:50%;font-size:1rem;line-height:20px;text-align:center;color:var(--dim)}
 .clear-filter:hover span{background:var(--accentbg);color:var(--accent);border-color:var(--accent)}
@@ -42,14 +43,15 @@ select,.control{min-height:44px;background:var(--bg);border:1px solid var(--edge
 .control{cursor:pointer;white-space:normal}.control:hover{border-color:var(--accent)}.control:disabled{opacity:.5;cursor:default}
 .chart-title{margin:1.1rem 0 .25rem;font-size:1.12rem;font-weight:800;text-wrap:balance}
 .helper,.status{color:var(--dim);font-size:.91rem}
-#chart{display:block;width:100%;height:clamp(230px,40vw,365px);touch-action:pan-y;cursor:crosshair}
+.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;border:0}
+#chart{display:block;width:100%;height:clamp(230px,40vw,365px);touch-action:pan-y;cursor:crosshair;user-select:none;-webkit-user-select:none}
 #chart.zoomed{cursor:grab}
 #chart.dragging{cursor:grabbing}
 .zoom-tools{display:flex;align-items:center;gap:.4rem;flex-wrap:wrap;margin:.55rem 0 .05rem}
 .zoom-tools button{min-width:44px;min-height:44px;padding:0 .5rem;border:1px solid var(--edge);border-radius:.28rem;background:var(--bg);cursor:pointer}
 .zoom-tools button:disabled{opacity:.45;cursor:default}
-.zoom-tools button[hidden]{display:none}
-.zoom-tools output{font-size:.82rem;color:var(--dim);font-variant-numeric:tabular-nums}
+.zoom-tools button[hidden]{display:block;visibility:hidden;pointer-events:none}
+.zoom-tools output{flex:1 1 18rem;min-width:0;font-size:.82rem;color:var(--dim);font-variant-numeric:tabular-nums}
 #explore .pause-key{font-size:.82rem;color:var(--dim);margin:.3rem 0 0}
 .pause-key::before{content:"";display:inline-block;width:.85rem;height:.65rem;background:var(--accentbg);border:1px solid var(--accent);margin-inline-end:.32em;vertical-align:baseline}
 .game-detail{margin:.6rem 0 0;display:grid;grid-template-columns:1fr auto;align-items:center;gap:.2rem .75rem;border-left:4px solid var(--accent);background:var(--accentbg);padding:.7rem .8rem;border-radius:.2rem}
@@ -95,7 +97,7 @@ details p{margin-top:.55rem;max-width:85ch}
 <output id="zoomRange" aria-label="Dates shown in chart"></output>
 </div>
 <canvas id="chart" tabindex="0" aria-label="Game weather scatter plot" aria-describedby="chartHelp">Chart unavailable. The sortable table below has the same data.</canvas>
-<p id="chartHelp" class="helper">Pinch or use + and − to zoom. Drag to pan when zoomed in. Tap a game to inspect it.</p>
+<p id="chartHelp" class="sr-only">Pinch or use + and − to zoom. Drag or scroll horizontally to pan when zoomed in. Tap a game to inspect it. Arrow keys select games; Home and End select the first and last visible game; 0 restores the full range.</p>
 <p id="pauseKey" class="pause-key" hidden>COVID pause · Mar 18–Aug 28, 2020</p>
 <div class="game-detail" id="detail" aria-live="polite"><strong id="pickedDate"></strong><strong id="pickedValue"></strong><span class="mini" id="pickedContext"></span></div>
 <div class="list">
@@ -110,6 +112,6 @@ details p{margin-top:.55rem;max-width:85ch}
 </details>
 <noscript><p>Turn on JavaScript to browse the archive.</p></noscript>
 </main>
-<script src="./hall.js?v=gesture2" defer></script>
+<script src="./hall.js?v=gesture3" defer></script>
 </body></html>
 

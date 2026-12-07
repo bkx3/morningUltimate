@@ -21,19 +21,27 @@ const pageSize=10;
 let games=[],shown=[],chron=[],sorted=[],selected=null,selectedIndex=-1,page=0,points=[];
 let ready=false, chartGeometry=null;
 const ctx=ui.chart.getContext("2d");
-let pointerOverChart=false, lastChartX=null;
-ui.chart.addEventListener("mouseenter",e=>{pointerOverChart=true;lastChartX=e.clientX;});
-ui.chart.addEventListener("mousemove",e=>{lastChartX=e.clientX;});
-ui.chart.addEventListener("mouseleave",()=>{pointerOverChart=false;});
-function chartEvent(e){
-  if(e.composedPath().includes(ui.chart))return true;
-  const area=ui.chart.getBoundingClientRect();
-  const x=e.clientX,y=e.clientY;
-  if(Number.isFinite(x)&&Number.isFinite(y)&&(x!==0||y!==0))return x>=area.left&&x<=area.right&&y>=area.top&&y<=area.bottom;
-  return pointerOverChart;
+// Safari can target GestureEvents at the document and omit their coordinates.
+// Track the pointer on the window, including when the chart scrolls underneath it.
+let lastPointer=null;
+function rememberPointer(e){lastPointer={x:e.clientX,y:e.clientY};}
+window.addEventListener("pointermove",rememberPointer,{capture:true,passive:true});
+window.addEventListener("mousemove",rememberPointer,{capture:true,passive:true});
+document.documentElement.addEventListener("mouseleave",()=>{lastPointer=null;});
+function chartPosition(e){
+  const r=ui.chart.getBoundingClientRect();
+  const contains=p=>p&&p.x>=r.left&&p.x<=r.right&&p.y>=r.top&&p.y<=r.bottom;
+  const nativeGesture=e.type.startsWith("gesture");
+  // A trackpad pinch happens at the cursor, not at Safari's gesture centroid.
+  if(nativeGesture&&lastPointer)return contains(lastPointer)?lastPointer:null;
+  const p={x:e.clientX,y:e.clientY};
+  if(Number.isFinite(p.x)&&Number.isFinite(p.y)&&(p.x!==0||p.y!==0))return contains(p)?p:null;
+  if(e.composedPath().includes(ui.chart))return {x:r.left+r.width/2,y:r.top+r.height/2};
+  return contains(lastPointer)?lastPointer:null;
 }
 const DAY=86400000, pauseStart=Date.UTC(2020,2,18), pauseEnd=Date.UTC(2020,7,31);
 let view=null, activeYear=null, touch=null, drag=null, ignoreClickUntil=0, safariGesture=null;
+let drawFrame=0, lastSafariGesture=-Infinity;
 const zoomLabel=new Intl.DateTimeFormat("en-US",{month:"short",day:"numeric",year:"numeric",timeZone:"UTC"});
 const tickDate=new Intl.DateTimeFormat("en-US",{month:"short",day:"numeric",timeZone:"UTC"});
 let visibleChron=[];
@@ -47,9 +55,10 @@ function setView(start,span){
   const [lo,hi]=fullDomain();
   span=clamp(span,Math.min(14*DAY,hi-lo),hi-lo);
   view={start:clamp(start,lo,hi-span),span};
-  draw();
+  requestDraw();
 }
-function resetView(){view=null;draw();}
+function requestDraw(){if(!drawFrame)drawFrame=requestAnimationFrame(()=>{drawFrame=0;draw();});}
+function resetView(){cancelInteractions();view=null;draw();}
 function frac(clientX){
   const r=ui.chart.getBoundingClientRect(),g=chartGeometry;
   return g?clamp((clientX-r.left-g.x0)/(g.x1-g.x0),0,1):.5;
@@ -124,7 +133,8 @@ function paintDetail(){
   if(a[8]!=null&&a[9]!=null)parts.push("7 a.m. "+fmt(a[8],metrics.cold)+", 8 a.m. "+fmt(a[9],metrics.heat));
   if(a[5]!=null)parts.push(fmt(a[5],metrics.daylight)+" of daylight");
   if(a[10]){const [h,minute]=a[10].split(":");parts.push("sunrise "+Number(h)+":"+minute+" a.m.");}
-  if(row.day===4)parts.push(row.iso==="2022-11-24"?"Thanksgiving extra game · announced at 7 a.m.":"Thanksgiving extra game");
+  if(row.day===4)parts.push(row.iso==="2022-11-24"?"Thanksgiving extra game · announced at 7 a.m.":"Thanksgiving extra game · confirmed played");
+  else parts.push("Assumed played · regular schedule");
   parts.push(a[11]?"ECMWF IFS estimate":"ERA5 weather estimate");
   ui.pickedContext.textContent=parts.join(" · ");
 }
@@ -136,6 +146,7 @@ function updateSelected(row,{sync=true,locate=false}={}){
   if(sync)writeURL();
 }
 function filter(preferred){
+  cancelInteractions();
   if(activeYear!==ui.year.value){activeYear=ui.year.value;view=null;}
   const k=ui.metric.value,m=metrics[k];
   for(const b of clearButtons)b.hidden=ui[b.dataset.clear].value===defaults[b.dataset.clear];
@@ -182,7 +193,9 @@ function draw(){
   const m=metrics[ui.metric.value], x0=54,x1=w-13,y0=16,y1=h-29;
   const [t0,t1]=visibleDomain();zoomControls(t0,t1);
   visibleChron=chron.filter(g=>g.t>=t0&&g.t<=t1);
-  const vals=(visibleChron.length?visibleChron:chron).map(g=>g.v[m.index]), a=Math.min(...vals), z=Math.max(...vals), raw=Math.max(1,(z-a)/4);
+  // Keep the vertical scale steady while moving through dates. Re-scaling it on
+  // every horizontal movement makes points appear to jump under the cursor.
+  const vals=chron.map(g=>g.v[m.index]), a=Math.min(...vals), z=Math.max(...vals), raw=Math.max(1,(z-a)/4);
   const step=[1,2,5,10,15,20,25,50,100].find(i=>i>=raw)??Math.ceil(raw/100)*100;
   const lo=Math.floor(a/step)*step, hi=Math.max(lo+step,Math.ceil(z/step)*step);
   const px=t=>x0+(t-t0)/(t1-t0)*(x1-x0), py=v=>y1-(v-lo)/(hi-lo)*(y1-y0);
@@ -219,34 +232,56 @@ ui.chart.addEventListener("keydown",event=>{
 ui.zoomIn.addEventListener("click",()=>zoomBy(1/1.8));
 ui.zoomOut.addEventListener("click",()=>zoomBy(1.8));
 ui.zoomReset.addEventListener("click",()=>{resetView();ui.zoomIn.focus();});
-document.addEventListener("wheel",e=>{
-  if(!ready||!(e.ctrlKey||e.metaKey)||!chartEvent(e))return;
-  e.preventDefault();if(safariGesture||touch?.kind==="pinch")return;
-  const raw=e.deltaY===0?(e.deltaX??0):e.deltaY;
-  zoomBy(Math.exp(clamp(raw*(e.deltaMode===1?.18:.018),-1,1)),frac(e.clientX));
+window.addEventListener("wheel",e=>{
+  if(!ready||!chartGeometry)return;
+  const position=chartPosition(e);if(!position)return;
+  const unit=e.deltaMode===1?16:e.deltaMode===2?chartGeometry.x1-chartGeometry.x0:1;
+  if(e.ctrlKey||e.metaKey){
+    e.preventDefault();
+    // Some Safari versions send both event families for the same pinch.
+    if(safariGesture||touch?.kind==="pinch"||performance.now()-lastSafariGesture<100)return;
+    const delta=(e.deltaY||e.deltaX)*unit;
+    zoomBy(Math.exp(clamp(delta*.008,-1,1)),frac(position.x));
+  }else if(Math.abs(e.deltaX)>Math.abs(e.deltaY)){
+    e.preventDefault();
+    if(safariGesture||touch||drag||!isZoomed())return;
+    const [start,end]=visibleDomain(),span=end-start;
+    setView(start+e.deltaX*unit/(chartGeometry.x1-chartGeometry.x0)*span,span);
+  }
 },{capture:true,passive:false});
 ui.chart.addEventListener("pointerdown",e=>{
   if(e.pointerType!=="mouse"||e.button!==0||!isZoomed()||!chartGeometry)return;
   const [start,end]=visibleDomain();
-  drag={id:e.pointerId,x:e.clientX,start,span:end-start,moved:false};
+  drag={id:e.pointerId,x:e.clientX,start,span:end-start,width:chartGeometry.x1-chartGeometry.x0,moved:false};
   ui.chart.setPointerCapture(e.pointerId);
 });
 ui.chart.addEventListener("pointermove",e=>{
   if(!drag||e.pointerId!==drag.id)return;
   let dx=e.clientX-drag.x;
   if(Math.abs(dx)<5&&!drag.moved)return;
-  drag.moved=true;ui.chart.classList.add("dragging");setView(drag.start-dx/(chartGeometry.x1-chartGeometry.x0)*drag.span,drag.span);
+  drag.moved=true;ui.chart.classList.add("dragging");setView(drag.start-dx/drag.width*drag.span,drag.span);
 });
-function finishDrag(){if(drag?.moved)ignoreClickUntil=Date.now()+250;drag=null;ui.chart.classList.remove("dragging");}
+function finishDrag(){
+  if(drag?.moved)ignoreClickUntil=Date.now()+500;
+  if(drag&&ui.chart.hasPointerCapture(drag.id))ui.chart.releasePointerCapture(drag.id);
+  drag=null;ui.chart.classList.remove("dragging");
+}
+function cancelInteractions(){finishDrag();touch=null;safariGesture=null;}
 ui.chart.addEventListener("pointerup",finishDrag);
 ui.chart.addEventListener("pointercancel",finishDrag);
+ui.chart.addEventListener("lostpointercapture",finishDrag);
+window.addEventListener("blur",()=>{lastPointer=null;cancelInteractions();});
 function pinchTouches(t){const a=t[0],b=t[1];return {mid:(a.clientX+b.clientX)/2,dist:Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY)};}
 function startPinch(t){const [a,b]=visibleDomain(),p=pinchTouches(t);return {kind:"pinch",span:b-a,anchor:a+(b-a)*frac(p.mid),dist:Math.max(1,p.dist)};}
+function startTouchPan(f){
+  const [start,end]=visibleDomain();
+  return {kind:"pan",start,span:end-start,width:chartGeometry.x1-chartGeometry.x0,x:f.clientX,y:f.clientY,active:false};
+}
 ui.chart.addEventListener("touchstart",e=>{
   if(!ready||!chartGeometry)return;
   if(e.touches.length===2){e.preventDefault();touch=startPinch(e.touches);ignoreClickUntil=Date.now()+500;}
   else if(e.touches.length===1&&isZoomed()){
-    const [start,end]=visibleDomain(),f=e.touches[0];touch={kind:"pan",start,span:end-start,x:f.clientX,y:f.clientY,active:false};
+    touch=startTouchPan(e.touches[0]);
   }
 },{passive:false});
 ui.chart.addEventListener("touchmove",e=>{
@@ -259,31 +294,41 @@ ui.chart.addEventListener("touchmove",e=>{
     const f=e.touches[0],dx=f.clientX-touch.x,dy=f.clientY-touch.y;
     if(!touch.active&&Math.abs(dy)>Math.abs(dx)){touch=null;return;}
     if(!touch.active&&Math.abs(dx)<6)return;
-    e.preventDefault();touch.active=true;setView(touch.start-dx/(chartGeometry.x1-chartGeometry.x0)*touch.span,touch.span);ignoreClickUntil=Date.now()+350;
+    e.preventDefault();touch.active=true;setView(touch.start-dx/touch.width*touch.span,touch.span);ignoreClickUntil=Date.now()+500;
   }
 },{passive:false});
-for(const name of ["touchend","touchcancel"])ui.chart.addEventListener(name,e=>{if(e.touches.length<2)touch=null;});
-// Safari's trackpad reports gesture events at document level on some versions.
-document.addEventListener("gesturestart",e=>{
-  if(!ready||!chartEvent(e))return;
+ui.chart.addEventListener("touchend",e=>{
+  if(touch?.kind==="pinch"||touch?.active)ignoreClickUntil=Date.now()+500;
+  touch=e.touches.length===1&&touch&&chartGeometry?startTouchPan(e.touches[0]):null;
+});
+ui.chart.addEventListener("touchcancel",()=>{touch=null;ignoreClickUntil=Date.now()+500;});
+function beginSafariGesture(e,position){
+  const [a,b]=visibleDomain(),at=frac(position.x);
+  safariGesture={at,anchor:a+(b-a)*at,span:b-a,scale:e.scale>0?e.scale:1};
+}
+// Capture before Safari's page-zoom handler, even when it targets the document.
+window.addEventListener("gesturestart",e=>{
+  if(!ready||!chartGeometry)return;
+  const position=chartPosition(e);if(!position)return;
   e.preventDefault();
   if(touch?.kind==="pinch")return;
-  const [a,b]=visibleDomain(),rect=ui.chart.getBoundingClientRect();
-  const x=Number.isFinite(e.clientX)&&e.clientX>0?e.clientX:(lastChartX??rect.left+rect.width/2);
-  const at=frac(x);safariGesture={at,anchor:a+(b-a)*at,span:b-a};
+  finishDrag();beginSafariGesture(e,position);ignoreClickUntil=Date.now()+500;
 },{capture:true,passive:false});
-document.addEventListener("gesturechange",e=>{
-  if(!ready||(!safariGesture&&!chartEvent(e)))return;
+window.addEventListener("gesturechange",e=>{
+  if(!ready||!chartGeometry)return;
+  const position=chartPosition(e);if(!safariGesture&&!position)return;
   e.preventDefault();
   if(touch?.kind==="pinch")return;
-  if(!safariGesture){
-    const [a,b]=visibleDomain(),x=lastChartX??ui.chart.getBoundingClientRect().left+ui.chart.clientWidth/2,at=frac(x);
-    safariGesture={at,anchor:a+(b-a)*at,span:b-a};
-  }
-  const [lo,hi]=fullDomain(),span=clamp(safariGesture.span/(e.scale||1),Math.min(14*DAY,hi-lo),hi-lo);
+  if(!safariGesture)beginSafariGesture({scale:1},position);
+  const scale=e.scale>0?e.scale:1;
+  const [lo,hi]=fullDomain(),span=clamp(safariGesture.span*safariGesture.scale/scale,Math.min(14*DAY,hi-lo),hi-lo);
   setView(safariGesture.anchor-span*safariGesture.at,span);
+  ignoreClickUntil=Date.now()+500;
 },{capture:true,passive:false});
-document.addEventListener("gestureend",()=>{safariGesture=null;},{capture:true});
+window.addEventListener("gestureend",e=>{
+  if(!safariGesture)return;
+  e.preventDefault();safariGesture=null;lastSafariGesture=performance.now();ignoreClickUntil=Date.now()+500;
+},{capture:true,passive:false});
 async function start(){
   const response=await fetch("./games.json?v=gesture2");
   if(!response.ok)throw new Error("Archive unavailable");

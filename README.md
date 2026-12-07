@@ -10,8 +10,8 @@ There is no compilation or production build: GitHub Pages serves the committed f
 
 - Production: `/` (`index.html`). Explicit launch approval is required to replace it.
 - Homepage design preview: `/test/` (`test/index.html`). These are sample scenarios, not live forecasts.
-- Live site: [MU Almanac](https://morningultimate.com/hall-of-fame/). Prepare an approved update with `node scripts/release-hall.mjs`.
-- [MU Almanac preview](https://morningultimate.com/test/hall-of-fame/). The archive comes from its local `games.json`.
+- Live site: [MU Almanac](https://morningultimate.com/almanac/). Prepare an approved update with `node scripts/release-hall.mjs`.
+- [MU Almanac preview](https://morningultimate.com/test/almanac/). The archive comes from its local `games.json`.
 
 Run the checks with Node 22 or newer and Python 3.10 or newer:
 
@@ -22,8 +22,8 @@ python3 scripts/archive/export_site.py --check
 ```
 
 For a local preview, run `python3 -m http.server 4173 --bind 127.0.0.1` from the
-repository root and open `http://127.0.0.1:4173/test/hall-of-fame/`.
-The same files can be reviewed [online](https://morningultimate.com/test/hall-of-fame/).
+repository root and open `http://127.0.0.1:4173/test/almanac/`.
+The same files can be reviewed [online](https://morningultimate.com/test/almanac/).
 See [development and deployment](docs/DEVELOPMENT.md) for the staging and launch
 checklists, and [the archive guide](docs/ARCHIVE.md) for sources and schedule exceptions.
 

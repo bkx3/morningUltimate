@@ -282,7 +282,7 @@ function update(announce=false) {
   }
   const link=$("open-date");
   link.hidden=!row;
-  if (row) link.href="../hall-of-fame/?year="+$("year").value+"&date="+row.iso+"#explore";
+  if (row) link.href="../almanac/?year="+$("year").value+"&date="+row.iso+"#explore";
   if (!row) $("date").textContent += " · No entry";
   const hasLayers = active.length > 0;
   const zoomed = (end-start) < (yearEnd-yearStart)-1;
@@ -524,7 +524,7 @@ $("year").addEventListener("change",yearChanged);
 new ResizeObserver(()=>{if(rows.length && !raf) raf=requestAnimationFrame(draw);}).observe($("plot"));
 matchMedia("(prefers-color-scheme: dark)").addEventListener("change",()=>{if(rows.length && !raf) raf=requestAnimationFrame(draw);});
 try {
-  const response = await fetch("../hall-of-fame/games.json");
+  const response = await fetch("../almanac/games.json");
   if (!response.ok) throw new Error();
   const data = await response.json();
   archive = data.map(v=>({iso:v[0],t:Date.parse(v[0]+"T00:00:00Z"),temp:v[8],sun:readMinutes(v[10]),wind:v[3],gust:v[4],rain:v[6]==null?null:v[6]/25.4}));

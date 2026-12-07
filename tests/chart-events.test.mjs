@@ -6,9 +6,9 @@ import vm from "node:vm";
 // Exercise the real handlers without a browser. Native Safari input and layout
 // still require a trackpad check on staging; these tests do not simulate Safari.
 const root = new URL("../", import.meta.url);
-const source = (await readFile(new URL("test/hall-of-fame/hall.js", root), "utf8"))
+const source = (await readFile(new URL("test/almanac/hall.js", root), "utf8"))
   .replace(/start\(\)\.catch\([\s\S]*$/, "");
-const archive = JSON.parse(await readFile(new URL("test/hall-of-fame/games.json", root), "utf8"));
+const archive = JSON.parse(await readFile(new URL("test/almanac/games.json", root), "utf8"));
 const DAY = 86400000;
 
 class Element {
@@ -54,7 +54,7 @@ function harness() {
     devicePixelRatio: 2, performance: { now: () => now },
     requestAnimationFrame: fn => { frames.push(fn); return frames.length; },
     getComputedStyle: () => ({ getPropertyValue: () => "#333" }),
-    location: { href: "https://morningultimate.com/test/hall-of-fame/" }, history: { replaceState() {} },
+    location: { href: "https://morningultimate.com/test/almanac/" }, history: { replaceState() {} },
   });
   const run = expression => vm.runInContext(expression, context);
   run(source);

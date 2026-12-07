@@ -351,7 +351,7 @@
         <label for="caseSelect">Example</label>
         <select id="caseSelect"><option value="ordinary">Ordinary</option><option value="cold">Cold, not a record</option><option value="close">Near the record</option><option value="cold-record">Possible cold record</option><option value="heat">Possible heat record</option><option value="wind">Possible wind record</option><option value="darkest">Darkest game</option><option value="first-light">First full hour</option><option value="last-light">Last full hour</option><option value="light-returns">Daylight returns</option><option value="last-before-fall">Last full hour before autumn gap</option><option value="fall-light-returns">Full daylight after fall-back</option><option value="last-of-year">Last of the year</option><option value="holiday">Special game</option><option value="venue">Field notice</option><option value="playing">Game underway</option></select>
         <button type="button" id="nextCase" aria-label="Next example">→</button>
-        <a href="/test/hall-of-fame/">MU Almanac</a>
+        <a href="/test/almanac/">MU Almanac</a>
         <a href="/">Live homepage</a>
       </div>
       <p class="stage-note">Sample scenarios, not current conditions or game notices. Daylight examples use the 2027 weekday schedule.</p>
@@ -414,7 +414,7 @@
         if (linked) {
           const link = document.createElement("a");
           const metric = id === "heat" ? "heat" : id === "wind" ? "gust" : id.includes("light") || id === "darkest" || id === "last-of-year" || id === "last-before-fall" ? "daylight" : "cold";
-          link.href = "/test/hall-of-fame/?metric=" + metric;
+          link.href = "/test/almanac/?metric=" + metric;
           link.textContent = keepLastTwoWords(linked);
           weather.append(link, document.createTextNode(outro));
         }

@@ -43,7 +43,7 @@ evidence of start time and play/announcement status.
 
 ## Compact JSON schema
 
-`test/hall-of-fame/games.json` is a chronological array of row arrays. It contains
+`test/almanac/games.json` is a chronological array of row arrays. It contains
 values, not private source messages.
 
 | Index | Meaning | Units / interpretation |

@@ -1,7 +1,7 @@
 # Morning Ultimate
 
 - Read `README.md`, `docs/DEVELOPMENT.md` and `docs/ARCHIVE.md` before changing the site.
-- `/` and `/hall-of-fame/` are live. Stage further design changes under `test/`
+- `/` and `/almanac/` are live. Stage further design changes under `test/`
   until Brian approves release. A push to `main` publishes both trees, so check the complete diff.
 - Preserve the approved homepage design, regular-weight MU Almanac filters,
   reserved space for small × controls, and the existing record-first order.

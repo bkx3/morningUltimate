@@ -9,7 +9,7 @@ production bundle. GitHub Pages serves committed files from `main`.
 | --- | --- |
 | `index.html` | Current production homepage; explicit launch approval required to replace it |
 | `test/index.html` | Approved homepage design and sample scenarios |
-| `test/hall-of-fame/` | Staging records, chart, game log and local archive |
+| `test/almanac/` | Staging records, chart, game log and local archive |
 | `weather-message.json` | Shared production notice; changing it can affect `/` |
 | `scripts/set-weather-message.mjs` | Existing expiring-notice editor |
 | `scripts/archive/` | Recovered original builder, source notes and offline site exporter |
@@ -42,7 +42,7 @@ python3 -m http.server 4173 --bind 127.0.0.1
 ```
 
 Open `http://127.0.0.1:4173/test/` or
-`http://127.0.0.1:4173/test/hall-of-fame/`. Brian also authorized the existing
+`http://127.0.0.1:4173/test/almanac/`. Brian also authorized the existing
 online `/test/` staging site for this iteration when local serving was unavailable.
 
 The event tests run real chart handlers with a minimal DOM/canvas fixture. They
@@ -76,12 +76,17 @@ expected-head check. If it fails, read and reconcile the new head; never force i
 
 ## Publishing MU Almanac
 
-Production serves its own HTML, JavaScript and archive from `hall-of-fame/`. Stage
-future changes in `test/hall-of-fame/`. To release a reviewed version, run
+Production serves its own HTML, JavaScript and archive from `almanac/`. Stage
+future changes in `test/almanac/`. To release a reviewed version, run
 `node scripts/release-hall.mjs` from the repo root, inspect the production diff,
 run the checks above and push to `main`. Verify the live homepage link, chart
 and local data after Pages deploys. Reverting the release commit rolls back the
 public chart independently of staging.
+
+The release script also maintains redirects from `/hall-of-fame/` and
+`/test/hall-of-fame/` to their respective Almanac pages. Keep these paths for shared
+links. They carry the full query string and fragment, including selected dates and
+chart sections. The former asset URLs continue to serve cached pages.
 
 The first public Hall of Fame release uses the staging version at `4ae0e0e`.
 

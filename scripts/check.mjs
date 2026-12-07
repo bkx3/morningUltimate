@@ -6,18 +6,18 @@ import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
 
 const root = new URL("../", import.meta.url);
-for (const path of ["index.html", "hall-of-fame/index.html", "test/index.html", "test/hall-of-fame/index.html"]) {
+for (const path of ["index.html", "almanac/index.html", "test/index.html", "test/almanac/index.html"]) {
   const html = await readFile(new URL(path, root), "utf8");
   for (const [, attributes, source] of html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi)) {
     if (/type="application\/ld\+json"/.test(attributes)) JSON.parse(source);
     else new Script(source, { filename: path });
   }
 }
-for (const path of ["hall-of-fame/hall.js", "test/hall-of-fame/hall.js", "scripts/set-weather-message.mjs"]) {
+for (const path of ["almanac/hall.js", "test/almanac/hall.js", "scripts/set-weather-message.mjs"]) {
   const result = spawnSync(process.execPath, ["--check", new URL(path, root).pathname], { encoding: "utf8" });
   assert.equal(result.status, 0, result.stderr);
 }
-const rows = JSON.parse(await readFile(new URL("test/hall-of-fame/games.json", root), "utf8"));
+const rows = JSON.parse(await readFile(new URL("test/almanac/games.json", root), "utf8"));
 const dates = rows.map(row => row[0]);
 assert.equal(rows.length, 4238, "Archive size changed; review provenance before updating this baseline.");
 assert.equal(new Set(dates).size, dates.length, "Duplicate game dates");

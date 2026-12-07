@@ -9,7 +9,7 @@ from zoneinfo import ZoneInfo
 
 ROOT = Path(__file__).resolve().parents[2]
 DATA = ROOT / 'data/archive'
-SITE = ROOT / 'test/hall-of-fame/games.json'
+SITE = ROOT / 'test/almanac/games.json'
 
 
 def number(value):

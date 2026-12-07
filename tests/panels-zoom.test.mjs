@@ -4,7 +4,7 @@ import { readFile } from "node:fs/promises";
 
 const source = await readFile(new URL("../test/chart-lab/panels.html",import.meta.url),"utf8");
 const script = source.match(/<script type="module">([\s\S]*?)<\/script>/)[1];
-const archive = JSON.parse(await readFile(new URL("../test/hall-of-fame/games.json",import.meta.url),"utf8"));
+const archive = JSON.parse(await readFile(new URL("../test/almanac/games.json",import.meta.url),"utf8"));
 const day = 86_400_000;
 
 async function openPanel() {

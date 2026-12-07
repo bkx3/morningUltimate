@@ -29,7 +29,13 @@
   .summary { font-variant-numeric:tabular-nums; color:var(--ink) }
   canvas { width:100%; display:block }
   .strip canvas { height:104px; touch-action:pan-y; cursor:crosshair }
+  #temp-plot { height:clamp(220px, 25vw, 290px) }
   #months { height:26px }
+  .zoom-controls { display:flex; flex-wrap:wrap; align-items:center; gap:.4rem; margin:.3rem 0 .65rem }
+  .zoom-controls button { min-height:40px; min-width:40px }
+  .zoom-controls output { color:var(--muted); font-size:.85rem; font-variant-numeric:tabular-nums; margin-inline-start:.15rem }
+  .plot.zoomed .strip canvas { cursor:grab }
+  .plot.dragging .strip canvas { cursor:grabbing }
   #empty { padding:1.3rem .4rem; margin:0 }
   .jump { margin:.8rem 0 }
   .sr-only { position:absolute; width:1px; height:1px; padding:0; margin:-1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap }
@@ -64,7 +70,13 @@
     <label><input type="checkbox" value="gust"> Gusts</label>
     <label><input type="checkbox" value="rain"> Rain</label>
   </fieldset>
-  <p class="sr-only" id="keys">Use the arrow keys to inspect adjacent archive dates, or Home and End to jump to either end of the year.</p>
+  <div class="zoom-controls" role="group" aria-label="Chart zoom">
+    <button id="zoom-in" aria-label="Zoom in" disabled>+</button>
+    <button id="zoom-out" aria-label="Zoom out" disabled>−</button>
+    <button id="zoom-reset" disabled>Full year</button>
+    <output id="range" aria-label="Visible date range" aria-live="off"></output>
+  </div>
+  <p class="sr-only" id="keys">Pinch or use plus and minus to zoom. Drag or scroll horizontally to pan. Press 0 for the full year. Use arrow keys, Home and End to inspect visible archive dates.</p>
   <div class="plot" id="plot" tabindex="0" role="group" aria-label="Weather by archive date" aria-describedby="keys">
     <div id="strips"></div>
     <canvas id="months" aria-hidden="true"></canvas>
@@ -77,16 +89,20 @@
 const $ = id => document.getElementById(id);
 const day = 86_400_000;
 const dateFormat = new Intl.DateTimeFormat("en-US", {weekday:"short", month:"short", day:"numeric", year:"numeric", timeZone:"UTC"});
+const shortDate = new Intl.DateTimeFormat("en-US", {month:"short", day:"numeric", timeZone:"UTC"});
 const monthFormat = new Intl.DateTimeFormat("en-US", {month:"short", timeZone:"UTC"});
 const numbers = new Intl.NumberFormat("en-US", {maximumFractionDigits:1});
 const tracks = [
-  {key:"temp", label:"First-pull temperature", unit:"°F", bounds:[30, 80], ticks:[40, 60, 80], ink:"--red"},
+  {key:"temp", label:"First-pull temperature", unit:"°F at 7 a.m.", ink:"--red"},
   {key:"sun", label:"Sunrise", unit:"a.m. Pacific", bounds:[480, 330], ticks:[330, 390, 450, 480], ink:"--sun"},
   {key:"air", label:"Wind", unit:"mph", ink:"--wind"},
   {key:"rain", label:"Precipitation", unit:"mm", bounds:[0, 8], ticks:[0, 4, 8], ink:"--rain"}
 ];
 let archive = [], rows = [], active = [], selected = 0, hover = null;
-let start, end, visible = new Set(), raf = 0, pointerOrigin = null;
+let start, end, yearStart, yearEnd, visible = new Set(), raf = 0;
+let inView = [], tempBounds = [], tempTicks = [];
+let lastPointer = null, safari = null, touch = null, pointer = null, lastPinch = -Infinity, lastTouchPinch = -Infinity;
+const clamp = (value, lo, hi) => Math.min(hi, Math.max(lo, value));
 const clockLabel = minutes => {
   const minute = Math.floor(minutes);
   return Math.floor(minute / 60) + ":" + String(minute % 60).padStart(2,"0");
@@ -98,12 +114,23 @@ function readMinutes(clock) {
 }
 function yearChanged() {
   const year = Number($("year").value);
-  start = Date.UTC(year, 0, 1); end = Date.UTC(year + 1, 0, 1) - day;
+  cancelGestures();
+  start = yearStart = Date.UTC(year, 0, 1);
+  end = yearEnd = Date.UTC(year + 1, 0, 1) - day;
   rows = archive.filter(row => row.t >= start && row.t <= end);
+  rows.forEach((r, i) => { r.index=i; });
+  inView = rows;
+  const temperatures = rows.map(row => row.temp).filter(Number.isFinite);
+  const low = temperatures.length ? 5 * Math.floor(Math.min(...temperatures) / 5) : 30;
+  const high = temperatures.length ? 5 * Math.ceil(Math.max(...temperatures) / 5) : 80;
+  tempBounds = [low, Math.max(low + 5, high)];
+  tempTicks = [];
+  for (let tick = low; tick <= tempBounds[1]; tick += 5) tempTicks.push(tick);
   selected = rows.length - 1; hover = null;
   rebuild();
 }
 function rebuild() {
+  cancelGestures();
   visible = new Set([...$("layers").querySelectorAll("input:checked")].map(el => el.value));
   active = tracks.filter(track => track.key === "air" ? visible.has("wind") || visible.has("gust") : visible.has(track.key));
   const strips = active.map(track => {
@@ -144,13 +171,28 @@ function draw() {
   const focus = hover || {t: rows[selected].t, row:rows[selected]};
   const month = setup($("months"));
   month.ctx.fillStyle = color("--muted");
-  for (let m=0; m<12; m += month.w < 550 ? 3 : 1) {
-    const date = Date.UTC(Number($("year").value), m, 1);
-    month.ctx.fillText(monthFormat.format(date),month.x(date),12);
+  const spanDays = (end - start) / day;
+  const maxTicks = Math.max(3, Math.floor((month.w - left - right) / 64));
+  function tick(time, label) {
+    const px = month.x(time);
+    month.ctx.textAlign = px < left + 20 ? "left" : px > month.w - right - 20 ? "right" : "center";
+    month.ctx.fillText(label, px, 12);
+  }
+  if (spanDays <= 105) {
+    const stride = [2, 3, 7, 14, 21, 28, 42].find(n => n >= spanDays / maxTicks) || 42;
+    for (let time = Math.ceil(start / (stride * day)) * stride * day; time <= end; time += stride * day)
+      tick(time, shortDate.format(time));
+  } else {
+    const stride = Math.max(1, Math.ceil(spanDays / 30.5 / maxTicks));
+    for (let m = 0; m < 12; m += stride) {
+      const t = Date.UTC(Number($("year").value), m, 1);
+      if (t >= start && t <= end) tick(t, monthFormat.format(t));
+    }
   }
   for (const track of active) {
     const {ctx,w,h,x} = setup($(track.key + "-plot"));
     let bounds = track.bounds, ticks = track.ticks;
+    if (track.key === "temp") { bounds = tempBounds; ticks = tempTicks; }
     if (track.key === "air") {
       const columns = ["wind","gust"].filter(k => visible.has(k));
       const max = Math.max(10, ...rows.flatMap(row => columns.map(k => row[k] ?? 0)));
@@ -163,8 +205,9 @@ function draw() {
       ctx.strokeStyle = color("--edge"); ctx.beginPath(); ctx.moveTo(left, y(tick)); ctx.lineTo(w-right, y(tick)); ctx.stroke();
       ctx.fillStyle = color("--muted"); ctx.fillText(track.key === "sun" ? clockLabel(tick) : String(tick), left-7, y(tick));
     }
+    ctx.save(); ctx.beginPath(); ctx.rect(left, 0, w-left-right, h); ctx.clip();
     if ($("year").value === "2020") {
-      const pauseX = x(Date.UTC(2020,2,18)), resumeX = x(Date.UTC(2020,7,31));
+      const pauseX = clamp(x(Date.UTC(2020,2,18)),left,w-right), resumeX = clamp(x(Date.UTC(2020,7,31)),left,w-right);
       ctx.fillStyle = color("--muted"); ctx.globalAlpha = .08; ctx.fillRect(pauseX,8,resumeX-pauseX,h-20); ctx.globalAlpha=1;
       if (track === active[0] && resumeX-pauseX > 65) {
         ctx.textAlign="center"; ctx.fillText("COVID pause",(resumeX+pauseX)/2,h/2);
@@ -183,13 +226,13 @@ function draw() {
       ctx.stroke();
     } else if (track.key === "rain") {
       ctx.lineWidth=Math.max(1, Math.min(3, (w-left-right) / 260)); ctx.beginPath();
-      for (const row of rows) if (row.rain > 0) { ctx.moveTo(x(row.t),y(0)); ctx.lineTo(x(row.t),y(row.rain)); }
+      for (const row of inView) if (row.rain > 0) { ctx.moveTo(x(row.t),y(0)); ctx.lineTo(x(row.t),y(row.rain)); }
       ctx.stroke();
     } else {
       const columns = track.key === "air" ? ["wind","gust"].filter(k => visible.has(k)) : ["temp"];
       for (const key of columns) {
         ctx.beginPath();
-        for (const row of rows) {
+        for (const row of inView) {
           if (row[key] == null) continue;
           const px = x(row.t), py = y(row[key]);
           if (key === "gust") {
@@ -210,12 +253,15 @@ function draw() {
         ctx.strokeStyle=color(track.ink);ctx.fillStyle=color("--surface");ctx.lineWidth=2;ctx.beginPath();ctx.arc(cursor,y(value),3.5,0,Math.PI*2);ctx.fill();ctx.stroke();
       }
     }
+    ctx.restore();
   }
 }
 function display(row, key, unit) {
   const value = row?.[key];
   if (value == null) return "—";
-  return key === "sun" ? clockLabel(value) + " a.m." : numbers.format(value) + (unit === "°F" ? "" : " ") + unit;
+  if (key === "sun") return clockLabel(value) + " a.m.";
+  if (key === "temp") return numbers.format(value) + "°F";
+  return numbers.format(value) + " " + unit;
 }
 function update(announce=false) {
   const row = hover ? hover.row : rows[selected];
@@ -237,7 +283,14 @@ function update(announce=false) {
   link.hidden=!row;
   if (row) link.href="../hall-of-fame/?year="+$("year").value+"&date="+row.iso+"#explore";
   if (!row) $("date").textContent += " · No entry";
-  $("prev").disabled=selected===0; $("next").disabled=selected===rows.length-1;
+  const hasLayers = active.length > 0;
+  const zoomed = (end-start) < (yearEnd-yearStart)-1;
+  $("plot").classList.toggle("zoomed", zoomed);
+  $("zoom-in").disabled = !hasLayers || end-start <= 14*day+1;
+  $("zoom-out").disabled = $("zoom-reset").disabled = !hasLayers || !zoomed;
+  $("range").textContent = shortDate.format(Math.ceil(start/day)*day) + " – " + shortDate.format(Math.floor(end/day)*day);
+  $("prev").disabled = !inView.some(item => item.t < rows[selected].t);
+  $("next").disabled = !inView.some(item => item.t > rows[selected].t);
   if (announce) $("announcement").textContent = [$("date").textContent,...readings].join(". ");
   if (!raf) raf=requestAnimationFrame(draw);
 }
@@ -249,35 +302,222 @@ function sample(event) {
   const target = Math.round((start + fraction*(end-start))/day)*day;
   const index = rows.reduce((best,row,i) => Math.abs(row.t-target)<Math.abs(rows[best].t-target) ? i : best,0);
   const closest=rows[index];
-  if (Math.abs(closest.t-target)>1.5*day) return {t:target, row:null};
+  if (closest.t < start || closest.t > end || Math.abs(closest.t-target)>1.5*day) return {t:target, row:null};
   return {t:closest.t,row:closest,index};
 }
 function choose(index) {
-  selected=Math.max(0,Math.min(rows.length-1,index)); hover=null;update(true);
+  selected = index; hover = null; update(true);
 }
-$("plot").addEventListener("pointermove",event => {
-  if (!rows.length || event.pointerType === "touch") return;
-  const next=sample(event);
-  if (next?.t !== hover?.t) { hover=next;update(); }
+function stepDate(direction) {
+  const origin = rows[selected].t;
+  const next = direction < 0 ? inView.findLast(r => r.t < origin) : inView.find(r => r.t > origin);
+  if (next) choose(next.index);
+}
+const plot = $("plot");
+const nonPassiveCapture = {capture:true, passive:false};
+function chartBox() {
+  return active.length ? $(active[0].key + "-plot").getBoundingClientRect() : null;
+}
+function fraction(clientX, box = chartBox()) {
+  return clamp((clientX-box.left-left)/(box.width-left-right), 0, 1);
+}
+function boundedSpan(span) {
+  return clamp(span, 14 * day, yearEnd - yearStart);
+}
+function setView(nextStart, nextSpan) {
+  const span = boundedSpan(nextSpan);
+  start = clamp(nextStart, yearStart, yearEnd - span);
+  end = start + span;
+  inView = rows.filter(row => row.t >= start && row.t <= end);
+  hover = null;
+  update();
+}
+function zoom(factor, at = .5) {
+  if (!active.length) return;
+  const anchor = start + at*(end-start);
+  const span = boundedSpan((end-start)*factor);
+  setView(anchor-at*span, span);
+}
+function resetZoom() {
+  cancelGestures();
+  setView(yearStart, yearEnd-yearStart);
+}
+function cancelPointer() {
+  const old = pointer;
+  pointer = null;
+  if (old && plot.hasPointerCapture(old.id)) plot.releasePointerCapture(old.id);
+  plot.classList.remove("dragging");
+}
+let wheelPinch = null;
+function cancelGestures() {
+  cancelPointer(); safari = null; touch = null; wheelPinch = null;
+}
+function gesturePosition(event) {
+  if (!active.length) return null;
+  const area = plot.getBoundingClientRect();
+  const inside = p => p && p.x >= area.left && p.x <= area.right && p.y >= area.top && p.y <= area.bottom;
+  if (event.type.startsWith("gesture") && lastPointer) return inside(lastPointer) ? lastPointer : null;
+  const point = {x:event.clientX, y:event.clientY};
+  if (Number.isFinite(point.x) && Number.isFinite(point.y) && (point.x || point.y)) return inside(point) ? point : null;
+  if (inside(lastPointer)) return lastPointer;
+  return event.composedPath().includes(plot) ? {x:area.left+area.width/2,y:area.top+area.height/2} : null;
+}
+function remember(event) { if(event.pointerType !== "touch") lastPointer = {x:event.clientX,y:event.clientY}; }
+window.addEventListener("pointermove", remember, {capture:true,passive:true});
+window.addEventListener("mousemove", remember, {capture:true,passive:true});
+document.documentElement.addEventListener("mouseleave", () => { lastPointer = null; });
+window.addEventListener("blur", () => { lastPointer = null; cancelGestures(); });
+window.addEventListener("scroll", () => { if(hover){ hover=null; update(); } }, {capture:true,passive:true});
+
+window.addEventListener("wheel", event => {
+  const point = gesturePosition(event); if (!point) return;
+  const width = chartBox().width-left-right;
+  const unit = event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? width : 1;
+  if (event.ctrlKey || event.metaKey) {
+    event.preventDefault();
+    const now = performance.now();
+    if (safari || touch || now-lastPinch < 120) return;
+    if (!wheelPinch || now-wheelPinch.last > 120) wheelPinch = {start,span:end-start};
+    wheelPinch.last = now;
+    zoom(Math.exp(clamp((event.deltaY || event.deltaX)*unit*.008, -1, 1)), fraction(point.x));
+  } else if (Math.abs(event.deltaX) > Math.abs(event.deltaY) && end-start < yearEnd-yearStart && !safari && !touch && !pointer) {
+    event.preventDefault();
+    wheelPinch = null;
+    setView(start+event.deltaX*unit/width*(end-start), end-start);
+  }
+}, nonPassiveCapture);
+
+// WebKit can emit a modified wheel event before sending its native gesturestart.
+// Rebase that burst on its original viewport so its first delta isn't counted twice.
+function claimPinch() {
+  if (wheelPinch && performance.now()-wheelPinch.last <= 120) setView(wheelPinch.start,wheelPinch.span);
+  wheelPinch = null;
+  cancelPointer();
+}
+function startSafari(scale, point) {
+  claimPinch();
+  const at = fraction(point.x);
+  safari = {at,span:end-start,anchor:start+at*(end-start),scale:scale > 0 ? scale : 1};
+}
+window.addEventListener("gesturestart", event => {
+  const point = gesturePosition(event); if (!point) return;
+  event.preventDefault();
+  if (touch?.mode !== "pinch" && performance.now()-lastTouchPinch >= 120) startSafari(event.scale, point);
+}, nonPassiveCapture);
+window.addEventListener("gesturechange", event => {
+  const point = gesturePosition(event);
+  if (!safari && !point) return;
+  event.preventDefault();
+  if (touch?.mode === "pinch" || performance.now()-lastTouchPinch < 120) return;
+  if (!safari) startSafari(1, point);
+  const span = boundedSpan(safari.span*safari.scale/(event.scale > 0 ? event.scale : 1));
+  setView(safari.anchor-safari.at*span,span);
+}, nonPassiveCapture);
+window.addEventListener("gestureend", event => {
+  if (!safari) return;
+  event.preventDefault(); safari = null; lastPinch = performance.now();
+}, nonPassiveCapture);
+
+function touchPair(touches) {
+  const [a,b] = touches;
+  return {mid:(a.clientX+b.clientX)/2, distance:Math.max(1,Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY))};
+}
+function beginTouchPinch(touches) {
+  claimPinch();
+  if (safari) setView(safari.anchor-safari.at*safari.span, safari.span);
+  lastTouchPinch = performance.now();
+  const {mid,distance} = touchPair(touches);
+  touch = {mode:"pinch",anchor:start+fraction(mid)*(end-start),span:end-start,distance};
+  safari = null;
+  pointer = null;
+}
+function beginTouchPan(finger) {
+  return {mode:"pan", x:finger.clientX, y:finger.clientY, from:start, span:end-start, width:chartBox().width-left-right, moved:false};
+}
+plot.addEventListener("touchstart", event => {
+  if (!active.length) return;
+  if (event.touches.length === 2) {
+    event.preventDefault(); beginTouchPinch(event.touches);
+  } else if (event.touches.length === 1 && end-start < yearEnd-yearStart) {
+    touch = beginTouchPan(event.touches[0]);
+  }
+}, {passive:false});
+plot.addEventListener("touchmove", event => {
+  if (!active.length) return;
+  if (event.touches.length === 2) {
+    event.preventDefault();
+    if (touch?.mode !== "pinch") beginTouchPinch(event.touches);
+    const {mid,distance} = touchPair(event.touches);
+    const span = boundedSpan(touch.span*touch.distance/distance);
+    setView(touch.anchor-fraction(mid)*span,span);
+  } else if (touch?.mode === "pan" && event.touches.length === 1) {
+    const dx = event.touches[0].clientX-touch.x, dy = event.touches[0].clientY-touch.y;
+    if (!touch.moved && Math.abs(dy)>Math.abs(dx)) { touch=null; cancelPointer(); return; }
+    if (!touch.moved && Math.abs(dx)<6) return;
+    event.preventDefault(); touch.moved=true; cancelPointer();
+    setView(touch.from-dx/touch.width*touch.span,touch.span);
+  }
+}, {passive:false});
+plot.addEventListener("touchend", event => {
+  if (touch?.mode === "pinch") lastTouchPinch=performance.now();
+  if (touch?.mode === "pinch" || touch?.moved) { lastPinch=performance.now(); cancelPointer(); }
+  touch = touch && event.touches.length === 1 ? beginTouchPan(event.touches[0]) : null;
 });
-$("plot").addEventListener("pointerleave",()=>{if(hover){hover=null;update();}});
-$("plot").addEventListener("pointerdown",event=>{pointerOrigin={x:event.clientX,y:event.clientY};});
-$("plot").addEventListener("pointercancel",()=>{pointerOrigin=null;});
-$("plot").addEventListener("pointerup",event=>{
-  if (!pointerOrigin || !rows.length) return;
-  const travel=Math.hypot(event.clientX-pointerOrigin.x,event.clientY-pointerOrigin.y);pointerOrigin=null;
-  if (travel>10) return;
-  const next=sample(event);
+plot.addEventListener("touchcancel", () => { touch=null; lastTouchPinch=lastPinch=performance.now(); cancelPointer(); });
+
+plot.addEventListener("pointerdown", event => {
+  if (!active.length || safari || touch?.mode === "pinch" || !event.isPrimary ||
+      !(event.target instanceof HTMLCanvasElement) || event.target.id === "months" || event.button !== 0) return;
+  const canvas = event.target;
+  pointer = {id:event.pointerId, type:event.pointerType, canvas, x:event.clientX, y:event.clientY,
+    from:start, span:end-start, width:canvas.getBoundingClientRect().width-left-right, moved:false};
+  if (pointer.type === "mouse" && pointer.span < yearEnd-yearStart) plot.setPointerCapture(pointer.id);
+});
+plot.addEventListener("pointermove", event => {
+  if (!active.length || safari || touch || event.pointerType === "touch") return;
+  if (pointer?.id === event.pointerId) {
+    const dx = event.clientX-pointer.x;
+    if (pointer.span < yearEnd-yearStart && (pointer.moved || Math.abs(dx)>5)) {
+      pointer.moved = true; plot.classList.add("dragging");
+      setView(pointer.from-dx/pointer.width*pointer.span,pointer.span);
+    }
+    return;
+  }
+  const next = sample(event);
+  if (next?.t !== hover?.t) { hover=next; update(); }
+});
+plot.addEventListener("pointerleave",()=>{if(hover){hover=null;update();}});
+plot.addEventListener("pointerup", event => {
+  if (event.pointerId !== pointer?.id) return;
+  const old=pointer;
+  cancelPointer();
+  if (old.moved || touch?.moved || touch?.mode === "pinch" || safari ||
+      Math.hypot(event.clientX-old.x,event.clientY-old.y)>10 || performance.now()-lastPinch<150) return;
+  const next=sample({target:old.canvas,clientX:event.clientX});
   if (next?.row) choose(next.index);
-  else if(next){hover=next;update(true);}
+  else if (next) { hover=next; update(true); }
 });
-$("plot").addEventListener("keydown",event=>{
-  if (!rows.length) return;
-  const move={ArrowLeft:selected-1,ArrowRight:selected+1,Home:0,End:rows.length-1};
-  if(Object.hasOwn(move,event.key)){event.preventDefault();choose(move[event.key]);}
+plot.addEventListener("pointercancel", cancelPointer);
+plot.addEventListener("lostpointercapture", cancelPointer);
+plot.addEventListener("keydown",event => {
+  if (!active.length) return;
+  if (["+","=","-","0"].includes(event.key)) {
+    event.preventDefault();
+    if (event.key === "0") resetZoom(); else zoom(event.key === "-" ? 1.8 : 1/1.8);
+    return;
+  }
+  if (!inView.length || !["ArrowLeft","ArrowRight","Home","End"].includes(event.key)) return;
+  event.preventDefault();
+  if (event.key==="Home") choose(inView[0].index);
+  else if (event.key==="End") choose(inView.at(-1).index);
+  else stepDate(event.key==="ArrowLeft" ? -1 : 1);
 });
-$("prev").addEventListener("click",()=>choose(selected-1));
-$("next").addEventListener("click",()=>choose(selected+1));
+$("prev").addEventListener("click",()=>stepDate(-1));
+$("next").addEventListener("click",()=>stepDate(1));
+$("zoom-in").addEventListener("click",()=>zoom(1/1.8));
+$("zoom-out").addEventListener("click",()=>zoom(1.8));
+$("zoom-reset").addEventListener("click",resetZoom);
+
 $("layers").addEventListener("change",()=>{hover=null;rebuild();});
 $("year").addEventListener("change",yearChanged);
 new ResizeObserver(()=>{if(rows.length && !raf) raf=requestAnimationFrame(draw);}).observe($("plot"));

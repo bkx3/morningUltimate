@@ -4,216 +4,239 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex,nofollow">
-<title>Weather calendar · Morning Ultimate</title>
+<title>Morning weather strips · Morning Ultimate</title>
 <link rel="stylesheet" href="./lab.css">
 <style>
-:root {
-  color-scheme:light dark;
-  --cell:#eef0f1; --cold:#c4d8e4; --cool:#e0e8ed; --mild:#eedcc9; --warm:#d9ab8c;
-  --day-ink:#222a30; --rain-mark:#205780; --gust-mark:#673d57;
-}
-@media(prefers-color-scheme:dark) {
-  :root {--cell:#30363b;--cold:#3c627c;--cool:#374955;--mild:#5b4a3e;--warm:#79543e;
-    --day-ink:#fff;--rain-mark:#bee1ff;--gust-mark:#ffd2e4}
-}
-*{box-sizing:border-box}
-body{margin:0;background:var(--paper,#f6f7f8);color:var(--ink,#202429);font:1rem/1.45 system-ui,sans-serif}
-main{width:min(1120px,calc(100% - 2rem));margin:auto;padding:1.4rem 0 2rem}
-h1{font-size:clamp(2rem,5vw,3.65rem);line-height:1.05;letter-spacing:-.045em;margin:1.15rem 0 .8rem}
-a{color:inherit;text-underline-offset:.2em}
-.controls,.layers,.legend,.readings,.marks{display:flex;flex-wrap:wrap;align-items:center}
-.controls{gap:.65rem 1.2rem;margin:1rem 0}
-.controls label{display:inline-flex;align-items:center;gap:.4rem}
-.controls select{font:inherit;color:inherit;background:var(--surface,#fff);border:1px solid var(--edge,#b9c0c6);border-radius:.3rem;padding:.45rem}
-.layers{gap:.3rem .8rem;min-width:0;margin:0;padding:0;border:0}
-.layers legend{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
-.layers label{cursor:pointer;min-height:32px}
-.layers input{accent-color:var(--red,#973d31);width:1rem;height:1rem;margin:0}
-.legend{gap:.4rem .85rem;font-size:.79rem;color:var(--muted,#59616a);margin:.65rem 0 .85rem}
-.legend span,.legend-group{display:inline-flex;align-items:center;gap:.3rem}
-.legend-group{flex-wrap:wrap;gap:.3rem .65rem}
+:root{--stripe:#d8dce0;--dot:#07527b;--slash:#462842}
+@media(prefers-color-scheme:dark){:root{--stripe:#4c535d}}
+main{padding-bottom:2rem}
+h1{font-size:clamp(2.1rem,6vw,4.1rem);line-height:1.05;letter-spacing:-.055em;margin:1.2rem 0}
+.controls,.layers,.legend,.readings,.records{display:flex;align-items:center;flex-wrap:wrap}
+.controls{gap:.6rem 1.4rem;margin:1rem 0}
+.controls label{display:inline-flex;align-items:center;gap:.4rem;min-height:34px}
+.layers{margin:0;padding:0;border:0;gap:.2rem .95rem}
+.layers label{cursor:pointer}.layers input{accent-color:var(--red);width:1rem;height:1rem;margin:0}
 [hidden]{display:none!important}
-.key{display:inline-block;width:.8rem;height:.8rem;background:var(--cell);border-radius:2px}
-.t0{background:var(--cold)} .t1{background:var(--cool)} .t2{background:var(--mild)} .t3{background:var(--warm)}
-.rain,.gust,.out{display:inline-block;flex:none}
-.rain{height:4px;width:4px;border-radius:50%;background:var(--rain-mark)}
-.gust{width:7px;height:4px;border-top:1.5px solid var(--gust-mark);border-bottom:1.5px solid var(--gust-mark);transform:skew(-22deg)}
-.out{height:.8rem;width:.8rem;border:1px dashed var(--muted,#59616a);border-radius:2px}
-.inspector{position:sticky;top:0;z-index:2;display:flex;align-items:baseline;justify-content:space-between;flex-wrap:wrap;gap:.2rem 1rem;padding:.65rem .8rem;background:var(--surface,#fff);border:1px solid var(--edge,#c7ccd1);border-radius:.4rem;font-variant-numeric:tabular-nums}
-.inspector>strong{font-size:.98rem}
-.readings{gap:.15rem .9rem;font-size:.85rem}
-.readings span{white-space:nowrap}.readings .missing{white-space:normal}
-.months{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,225px),1fr));gap:1.4rem 1.25rem;margin-top:1.3rem}
-.month{min-width:0}
-.month h2{font-size:1.04rem;margin:0 0 .45rem}
-.month-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:2px}
-.weekday{color:var(--muted,#59616a);text-align:center;font-size:.67rem;line-height:1.35}
-.date{position:relative;min-height:28px;display:grid;place-items:center;font:normal .78rem/1 system-ui,sans-serif;font-variant-numeric:tabular-nums;padding:0;border:0;border-radius:3px}
-button.date{scroll-margin-block:7rem;appearance:none;color:var(--day-ink);cursor:pointer;min-width:0;width:100%;box-shadow:none}
-button.date:hover{outline:1px solid var(--ink,#202429);outline-offset:-1px}
-button.date[aria-pressed=true]{outline:2px solid var(--ink,#202429);outline-offset:-2px;font-weight:750}
-button.date:focus-visible{outline:2px solid var(--ink,#202429);outline-offset:1px;z-index:1}
-.recorded{background:var(--cell)}
-.recorded.t0{background:var(--cold)}.recorded.t1{background:var(--cool)}.recorded.t2{background:var(--mild)}.recorded.t3{background:var(--warm)}
-.date.excluded{background:transparent;color:var(--muted,#59616a);border:1px dashed var(--muted,#59616a)}
-.ordinary-sample{font-size:.7rem;font-style:normal;color:var(--muted,#59616a)}
-.ordinary{color:var(--muted,#59616a);opacity:.65}
-.marks{position:absolute;justify-content:center;gap:2px;bottom:3px;left:0;right:0}
-.explore{font-size:.83rem}.foot{font-size:.8rem;color:var(--muted,#59616a);margin-top:1.4rem}
-@media(max-width:550px){main{width:calc(100% - 1.3rem)}.months{grid-template-columns:repeat(2,minmax(0,1fr));gap:1rem .55rem}.month-grid{gap:1px}.date{font-size:.7rem;min-height:26px}.inspector{gap:.15rem;display:block}.readings{font-size:.76rem;column-gap:.65rem}.inspector .explore{font-size:.76rem}.controls{gap:.25rem .7rem}.weekday{font-size:.62rem}}
-@media(max-width:380px){.months{grid-template-columns:1fr}.date{min-height:30px}}
+.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.legend{gap:.45rem 1rem;color:var(--muted);font-size:.79rem;padding:.5rem 0 .8rem}
+.legend span,.legend-group{display:inline-flex;align-items:center;gap:.32rem}
+.scale{height:.65rem;width:7rem;border-radius:.12rem}
+.symbol{width:.9rem;height:.9rem;display:inline-block;border-radius:2px}
+.dot,.slash{display:inline-block;flex:none}
+.dot{background:var(--dot);width:5px;height:5px;border-radius:50%;box-shadow:0 0 0 1px #fff}
+.slash{width:7px;height:5px;border-top:2px solid var(--slash);border-bottom:2px solid var(--slash);transform:skew(-24deg);background:#fff9;box-shadow:0 0 0 .5px #fff}
+.skipped{background:repeating-linear-gradient(135deg,transparent 0 4px,var(--edge) 4px 5px)}
+.recorded-off{background:var(--stripe)}
+.season{margin:.15rem 0 .9rem}
+.plot{--label:2.8rem;display:grid;grid-template-columns:var(--label) repeat(var(--n),minmax(0,1fr));grid-auto-rows:auto;gap:3px 1px;position:relative;align-items:stretch}
+.month-name,.day-name{font-size:.75rem;line-height:1.2;color:var(--muted);align-self:center}
+.month-name{align-self:end;padding:0 0 .2rem;white-space:nowrap}.day-name{font-variant-numeric:tabular-nums}
+.stripe{height:clamp(30px,4.2vw,47px);min-width:0;width:100%;border:0;border-radius:2px;padding:0;position:relative;display:grid;align-content:center;justify-content:center;gap:4px;font-size:.7rem;line-height:1;scroll-margin-block:5rem}
+.stripe:not(.skipped){background:var(--heat,var(--stripe))}
+.stripe.skipped{border-top:1px solid var(--edge);border-bottom:1px solid var(--edge)}
+.stripe:hover,.stripe:focus-visible,.stripe[aria-pressed=true]{z-index:1;outline:2px solid var(--ink);outline-offset:0;box-shadow:inset 0 0 0 1px var(--paper)}
+.stripe:focus-visible{outline-width:3px}
+.stripe .dot,.stripe .slash{justify-self:center;pointer-events:none}
+.thu-note{font-size:.72rem;font-weight:550;align-self:center;white-space:nowrap;justify-self:end;margin-right:.3rem}
+.detail{border-top:1px solid var(--edge);border-bottom:1px solid var(--edge);padding:.7rem 0;display:flex;align-items:baseline;justify-content:space-between;gap:.3rem 1rem;flex-wrap:wrap}
+.detail strong{font-variant-numeric:tabular-nums}.readings{gap:.2rem .9rem;font-size:.87rem;font-variant-numeric:tabular-nums}
+.readings span{white-space:nowrap}
+.records{margin:.7rem 0;gap:.35rem 1rem}.records button{font-size:.82rem;background:none;border:0;padding:.15rem 0;text-decoration:underline;text-decoration-color:var(--edge);text-underline-offset:.2em}.records button:hover{text-decoration-color:var(--ink)}
+#count,.foot{font-size:.8rem;color:var(--muted)}.foot{margin:1.25rem 0}
+.legend #tempKey{gap:.42rem}.legend .scale-unit{font-weight:600;color:var(--ink)}
+@media(max-width:600px){.plot{--label:2rem}.month-name,.day-name{font-size:.68rem}.legend{gap:.5rem .75rem}.stripe{min-height:29px}.controls{gap:.3rem .8rem}.layers{gap:.3rem .75rem}.detail{display:block;position:sticky;bottom:0;background:var(--paper);z-index:2}.readings{font-size:.8rem}.season{margin-bottom:.95rem}.scale{width:4.8rem}}
 </style>
 </head>
 <body><main>
-<nav><a href="./">← Chart previews</a></nav>
-<h1>Weather calendar</h1>
+<nav><a href="./">← Chart lab</a></nav>
+<h1>Morning weather strips</h1>
 <div class="controls">
 <label>Year <select id="year" disabled></select></label>
-<fieldset class="layers"><legend>Weather layers</legend>
-<label><input id="temp" type="checkbox" checked>7 a.m. temperature</label>
+<fieldset class="layers"><legend class="sr-only">Weather layers</legend>
+<label><input id="temp" type="checkbox" checked>First-pull temperature</label>
 <label><input id="rain" type="checkbox" checked>Rain</label>
 <label><input id="gust" type="checkbox">Gusts</label>
 </fieldset>
 </div>
-<div class="legend" aria-label="Calendar key">
-<div class="legend-group" id="tempKey"><span><i class="key t0"></i>&lt;50°F</span><span><i class="key t1"></i>50 to &lt;55°F</span><span><i class="key t2"></i>55 to &lt;60°F</span><span><i class="key t3"></i>60°F+</span></div>
-<span id="plainKey" hidden><i class="key"></i>Archive morning</span>
-<span id="rainKey"><i class="rain"></i>Rain &gt;0 mm</span>
-<span id="gustKey" hidden><i class="gust"></i>Gust ≥20 mph</span>
-<span><i class="ordinary-sample" aria-hidden="true">12</i>No archive entry</span>
-<span id="excludedKey" hidden><i class="out"></i>Excluded date</span>
+<div class="legend" aria-label="Chart key">
+<span id="tempKey"><span class="scale-unit">°F</span><span>≤40</span><i class="scale" id="scale"></i><span>≥70</span></span>
+<span id="plainKey" hidden><i class="symbol recorded-off"></i>Archive morning</span>
+<span id="rainKey"><i class="dot"></i>Rain &gt;0 mm</span>
+<span id="gustKey" hidden><i class="slash"></i>Gust ≥20 mph</span>
+<span id="excludedKey" hidden><i class="symbol skipped"></i><span id="excludedLabel">Excluded date</span></span>
 </div>
-<div id="inspector" class="inspector" role="status" aria-live="polite"><strong id="selectedDate">Loading calendar…</strong><div id="readings" class="readings"></div></div>
-<section id="months" class="months" aria-label="Calendar months"></section>
+<section id="strips" aria-label="Morning weather by week"></section>
+<div class="detail" aria-live="polite" aria-atomic="true">
+<strong id="dateLabel">Loading weather…</strong>
+<div class="readings" id="readings"></div>
+</div>
+<div class="records" id="records"></div>
 <p class="foot"><a href="../hall-of-fame/">Explore the full archive</a></p>
 <script>
 "use strict";
-const element = id => document.getElementById(id);
-const year = element("year");
-const months = element("months");
-const weekdayNames = ["M","T","W","T","F","S","S"];
-const dayFormat = new Intl.DateTimeFormat("en-US",{weekday:"short", month:"short", day:"numeric", year:"numeric", timeZone:"UTC"});
-const monthFormat = new Intl.DateTimeFormat("en-US",{month:"long",timeZone:"UTC"});
-const numbers = new Intl.NumberFormat("en-US",{maximumFractionDigits:2});
-const rows = new Map();
-const exclusions = new Map();
-const extras = new Map();
-const dayMs = 86400000;
-let selected = "";
-let activeDates = [];
-let buttons = new Map();
-function localDate(iso){return new Date(iso+"T00:00:00Z")}
-function isoDay(date){return date.toISOString().slice(0,10)}
-function reading(value,unit){return value == null ? "Unavailable" : numbers.format(value)+unit}
-function addSpan(parent,text,cls){
-  const span = document.createElement("span"); span.textContent=text;
-  if(cls)span.className=cls;
-  parent.append(span); return span;
+const $ = id => document.getElementById(id);
+const year = $("year"), strips = $("strips");
+const dayMs=86400000;
+const dayFormat=new Intl.DateTimeFormat("en-US",{weekday:"short",month:"short",day:"numeric",year:"numeric",timeZone:"UTC"});
+const monthFormat=new Intl.DateTimeFormat("en-US",{month:"short",timeZone:"UTC"});
+const numbers=new Intl.NumberFormat("en-US",{maximumFractionDigits:2});
+const temps=["#37688c","#6593af","#a3c0ca","#e7dcbf","#dba06f","#bf6d53","#90483e"];
+const rows=new Map(), gaps=new Map(), extras=new Map();
+let buttonByDate=new Map(), activeDates=[], selected="", preview="";
+const widthQueries=[matchMedia("(max-width:580px)"),matchMedia("(max-width:1000px)")];
+const dateMs=iso=>Date.parse(iso+"T00:00:00Z");
+const isoDate=t=>new Date(t).toISOString().slice(0,10);
+const format=(v,unit)=>v==null?"Unavailable":numbers.format(v)+unit;
+function temperatureColor(value){
+  if(value==null)return "var(--stripe)";
+  const f=Math.max(0,Math.min(6,(value-40)/5)), a=Math.floor(f), b=Math.min(6,a+1);
+  const channels=[1,3,5].map(i=>{
+    const x=parseInt(temps[a].slice(i,i+2),16), y=parseInt(temps[b].slice(i,i+2),16);
+    return Math.round(x+(f-a)*(y-x));
+  });
+  return "rgb("+channels.join(",")+")";
 }
-function selectDate(iso, focus=false){
-  if(!buttons.has(iso))return;
-  const previous=buttons.get(selected);
-  if(previous){previous.tabIndex=-1;previous.setAttribute("aria-pressed","false")}
-  selected=iso;
-  const current=buttons.get(iso);
-  current.tabIndex=0;current.setAttribute("aria-pressed","true");
-  if(focus)current.focus();
-  element("selectedDate").textContent=dayFormat.format(localDate(iso));
-  const out=element("readings");out.replaceChildren();
+$("scale").style.background="linear-gradient(to right,"+temps.join(",")+")";
+function span(parent,text,css=""){
+  const node=document.createElement("span");node.className=css;node.textContent=text;parent.append(node);return node;
+}
+function plotAt(node,column,row){node.style.gridColumn=String(column);node.style.gridRow=String(row)}
+function describe(iso){
   const row=rows.get(iso);
-  if(!row){addSpan(out,exclusions.get(iso),"missing");return}
-  addSpan(out,"First pull "+reading(row[8],"°F"));
-  addSpan(out,"Rain "+reading(row[6]," mm"));
-  addSpan(out,"Gust "+reading(row[4]," mph"));
-  if(row[10])addSpan(out,"Sunrise "+row[10].slice(0,5).replace(/^0/,"")+" a.m. PT");
-  if(extras.has(iso))addSpan(out,extras.get(iso));
-  const link=document.createElement("a");
-  link.className="explore";link.href="../hall-of-fame/?year="+iso.slice(0,4)+"&date="+iso+"#explore";
-  link.textContent="Game details";out.append(link);
+  const info=row?["first pull "+format(row[8],"°F"),"rain "+format(row[6]," mm"),"gust "+format(row[4]," mph")]:[gaps.get(iso)];
+  return [dayFormat.format(dateMs(iso)),...info].join(", ");
+}
+function show(iso){
+  const row=rows.get(iso),out=$("readings");out.replaceChildren();
+  $("dateLabel").textContent=dayFormat.format(dateMs(iso));
+  if(!row){span(out,gaps.get(iso));return}
+  span(out,"7 a.m. "+format(row[8],"°F"));span(out,"Rain "+format(row[6]," mm"));span(out,"Gust "+format(row[4]," mph"));
+  if(row[10])span(out,"Sunrise "+row[10].slice(0,5).replace(/^0/,"")+" a.m. PT");
+  if(extras.has(iso))span(out,extras.get(iso));
+  const link=document.createElement("a");link.textContent="Game details";
+  link.href="../hall-of-fame/?year="+iso.slice(0,4)+"&date="+iso+"#explore";out.append(link);
+}
+function pin(iso,focus=false){
+  if(!buttonByDate.has(iso))return;
+  const previous=buttonByDate.get(selected);
+  if(previous){previous.tabIndex=-1;previous.setAttribute("aria-pressed","false")}
+  selected=iso;preview="";
+  const current=buttonByDate.get(iso);current.tabIndex=0;current.setAttribute("aria-pressed","true");
+  if(focus)current.focus();show(iso);
 }
 function layers(){
-  const temp=element("temp").checked, rain=element("rain").checked, gust=element("gust").checked;
-  element("tempKey").hidden=!temp;element("plainKey").hidden=temp;
-  element("rainKey").hidden=!rain;element("gustKey").hidden=!gust;
-  for(const [iso,button] of buttons){
+  const temp=$("temp").checked,rain=$("rain").checked,gust=$("gust").checked;
+  $("tempKey").hidden=!temp;$("plainKey").hidden=temp;$("rainKey").hidden=!rain;$("gustKey").hidden=!gust;
+  for(const [iso,button] of buttonByDate){
     const r=rows.get(iso);if(!r)continue;
-    const t=r[8];
-    button.className="date recorded";
-    if(temp && t != null)button.classList.add(t<50?"t0":t<55?"t1":t<60?"t2":"t3");
-    const marks=button.querySelector(".marks");marks.replaceChildren();
-    if(rain&&r[6]>0)addSpan(marks,"","rain");
-    if(gust&&r[4]>=20)addSpan(marks,"","gust");
+    button.style.setProperty("--heat",temp?temperatureColor(r[8]):"var(--stripe)");
+    button.replaceChildren();
+    if(rain && r[6]>0)span(button,"","dot").setAttribute("aria-hidden","true");
+    if(gust && r[4]>=20)span(button,"","slash").setAttribute("aria-hidden","true");
   }
 }
-function drawYear(){
-  const y=Number(year.value), fragment=document.createDocumentFragment();
-  buttons=new Map();
-  for(let m=0;m<12;m++){
-    const first=new Date(Date.UTC(y,m,1)), last=new Date(Date.UTC(y,m+1,0));
-    const section=document.createElement("section");section.className="month";
-    const title=document.createElement("h2");title.textContent=monthFormat.format(first);
-    const grid=document.createElement("div");grid.className="month-grid";
-    for(const wd of weekdayNames){const head=addSpan(grid,wd,"weekday");head.setAttribute("aria-hidden","true")}
-    for(let n=0;n<(first.getUTCDay()+6)%7;n++)addSpan(grid,"");
-    for(let d=1;d<=last.getUTCDate();d++){
-      const date=new Date(Date.UTC(y,m,d)), iso=isoDay(date);
-      const r=rows.get(iso), exclusion=exclusions.get(iso);
-      if(!r&&!exclusion){const n=addSpan(grid,String(d),"date ordinary");n.setAttribute("aria-hidden","true");continue}
-      const b=document.createElement("button");b.type="button";b.tabIndex=-1;b.dataset.date=iso;
-      b.className=r?"date recorded":"date excluded";b.setAttribute("aria-pressed","false");
-      const summary = r
-        ? dayFormat.format(date)+", first pull "+reading(r[8],"°F")+", rain "+reading(r[6]," mm")+", gust "+reading(r[4]," mph")
-        : dayFormat.format(date)+", "+exclusion;
-      b.title=summary;b.setAttribute("aria-label",summary);b.textContent=String(d);
-      if(r)addSpan(b,"","marks").setAttribute("aria-hidden","true");
-      grid.append(b);buttons.set(iso,b);
+function makeStripe(grid,iso,col,row){
+  const button=document.createElement("button");button.type="button";button.className="stripe"+(gaps.has(iso)?" skipped":"");
+  button.dataset.date=iso;button.tabIndex=-1;button.setAttribute("aria-pressed","false");
+  button.setAttribute("aria-label",describe(iso));plotAt(button,col,row);grid.append(button);buttonByDate.set(iso,button);
+}
+function buildSection(startWeek,weeks,yearNumber){
+  const section=document.createElement("div");section.className="season";
+  const grid=document.createElement("div");grid.className="plot";grid.style.setProperty("--n",weeks);
+  section.append(grid);plotAt(span(grid,"Week","day-name"),1,1);
+  let previousMonth=-1, thursday=null;
+  ["Mon","Wed","Fri"].forEach((label,i)=>plotAt(span(grid,label,"day-name"),1,i+2));
+  for(let w=0;w<weeks;w++){
+    const monday=startWeek+w*7*dayMs;
+    const labelDate=new Date(Math.max(Date.UTC(yearNumber,0,1),Math.min(Date.UTC(yearNumber,11,31),monday+3*dayMs)));
+    if(labelDate.getUTCMonth()!==previousMonth){
+      // A short year-end fragment belongs to the preceding labeled stretch.
+      if(weeks-w>1 || !w)plotAt(span(grid,monthFormat.format(labelDate),"month-name"),w+2,1);
+      previousMonth=labelDate.getUTCMonth();
     }
-    section.append(title,grid);fragment.append(section);
+    [0,2,4].forEach((offset,i)=>{
+      const d=new Date(monday+offset*dayMs), iso=isoDate(d);
+      if(d.getUTCFullYear()===yearNumber&&(rows.has(iso)||gaps.has(iso)))makeStripe(grid,iso,w+2,i+2);
+    });
+    const thu=isoDate(monday+3*dayMs);
+    if(thu.startsWith(yearNumber+"-")&&(rows.has(thu)||gaps.has(thu)))thursday={iso:thu,col:w+2};
   }
-  months.replaceChildren(fragment);
-  activeDates=[...buttons.keys()];
-  element("excludedKey").hidden=!activeDates.some(d=>exclusions.has(d));
-  layers();
-  const preferred=activeDates.filter(d=>rows.has(d)).at(-1);
-  selectDate(buttons.has(selected)?selected:preferred);
+  if(thursday){
+    const badge=span(grid,"Thu","day-name");plotAt(badge,1,5);
+    makeStripe(grid,thursday.iso,thursday.col,5);
+    const context=span(grid,"Thanksgiving","thu-note");
+    if(thursday.col>=5){context.style.gridColumn="2 / "+thursday.col;context.style.gridRow="5"}
+    else {context.style.gridColumn=(thursday.col+1)+" / -1";context.style.gridRow="5";context.style.justifySelf="start"}
+  }
+  return section;
 }
-months.addEventListener("click",event=>{
-  const day=event.target.closest("button[data-date]"); if(day)selectDate(day.dataset.date);
+function calendar(){
+  const y=Number(year.value), start=Date.UTC(y,0,1), end=Date.UTC(y+1,0,1);
+  const mondayBefore=t=>t-((new Date(t).getUTCDay()+6)%7)*dayMs;
+  const first=mondayBefore(start), after=mondayBefore(end-dayMs)+7*dayMs;
+  const groupMonths=widthQueries[0].matches?3:widthQueries[1].matches?6:12;
+  const bounds=[first];
+  for(let m=groupMonths;m<12;m+=groupMonths){
+    // Split at the week whose Thursday falls in the new period.
+    bounds.push(mondayBefore(Date.UTC(y,m,1)+3*dayMs));
+  }
+  bounds.push(after);buttonByDate=new Map();
+  const fragment=document.createDocumentFragment();
+  for(let i=1;i<bounds.length;i++)fragment.append(buildSection(bounds[i-1],Math.round((bounds[i]-bounds[i-1])/(7*dayMs)),y));
+  strips.replaceChildren(fragment);activeDates=[...buttonByDate.keys()].sort();
+  const mornings=activeDates.filter(d=>rows.has(d));
+  $("excludedKey").hidden=!activeDates.some(d=>gaps.has(d));
+  $("excludedLabel").textContent=activeDates.some(d=>gaps.get(d)==="COVID pause")?"COVID pause":"Excluded date";
+  layers();pin(buttonByDate.has(selected)?selected:mornings.at(-1));
+  const records=$("records");records.replaceChildren();span(records,mornings.length+" archive mornings").id="count";
+  for(const [label,index,unit,direction] of [["Coldest",8,"°F",-1],["Warmest",8,"°F",1],["Wettest",6," mm",1]]){
+    const ranked=mornings.filter(d=>rows.get(d)[index]!=null&&!rows.get(d)[11]);
+    if(!ranked.length)continue;
+    const d=ranked.reduce((a,b)=> direction*(rows.get(b)[index]-rows.get(a)[index])>0?b:a);
+    const button=document.createElement("button");button.type="button";button.textContent=label+" "+format(rows.get(d)[index],unit);
+    button.title=describe(d);button.addEventListener("click",()=>pin(d));records.append(button);
+  }
+}
+strips.addEventListener("pointerover",e=>{
+  if(e.pointerType==="touch")return;
+  const button=e.target.closest("[data-date]");if(!button||preview===button.dataset.date)return;
+  preview=button.dataset.date;show(preview);
 });
-months.addEventListener("keydown",event=>{
-  const day=event.target.closest("button[data-date]");if(!day)return;
-  const index=activeDates.indexOf(day.dataset.date),dir={ArrowLeft:-1,ArrowRight:1}[event.key];
+strips.addEventListener("pointerout",e=>{
+  const old=e.target.closest("[data-date]"),next=e.relatedTarget?.closest?.("[data-date]");
+  if(old && !next && preview){preview="";show(selected)}
+});
+strips.addEventListener("click",e=>{const button=e.target.closest("[data-date]");if(button)pin(button.dataset.date)});
+strips.addEventListener("keydown",e=>{
+  const button=e.target.closest("[data-date]");if(!button)return;
+  const d=button.dataset.date,index=activeDates.indexOf(d);
+  const sameWeekday=activeDates.filter(iso=>new Date(dateMs(iso)).getUTCDay()===new Date(dateMs(d)).getUTCDay());
   let next;
-  if(dir)next=activeDates[index+dir];
-  else if(["ArrowDown","ArrowUp"].includes(event.key)){
-    const days=event.key==="ArrowDown"?7:-7;
-    const target=isoDay(new Date(+localDate(day.dataset.date)+dayMs*days));
-    next=event.key==="ArrowDown"?activeDates.find(d=>d>=target):activeDates.findLast(d=>d<=target);
-  }else if(event.key==="Home")next=activeDates[0];
-  else if(event.key==="End")next=activeDates.at(-1);
-  else return;
-  event.preventDefault();if(next)selectDate(next,true);
+  if(e.key==="ArrowLeft"||e.key==="ArrowRight")next=sameWeekday[sameWeekday.indexOf(d)+(e.key==="ArrowLeft"?-1:1)];
+  else if(e.key==="ArrowDown"||e.key==="ArrowUp")next=activeDates[index+(e.key==="ArrowDown"?1:-1)];
+  else if(e.key==="Home")next=activeDates[0];else if(e.key==="End")next=activeDates.at(-1);else return;
+  e.preventDefault();if(next)pin(next,true);
 });
-for(const id of ["temp","rain","gust"])element(id).addEventListener("change",layers);
-year.addEventListener("change",drawYear);
+for(const id of ["temp","rain","gust"])$(id).addEventListener("change",layers);
+year.addEventListener("change",calendar);
+for(const query of widthQueries)query.addEventListener("change",()=>{if(year.value)calendar()});
 async function load(){
-  const [archive,exceptions]=await Promise.all(["../hall-of-fame/games.json","../../data/archive/schedule-exceptions.json"].map(async url=>{
-    const response=await fetch(url);if(!response.ok)throw new Error("Archive unavailable");return response.json();
+  const [archive,schedule]=await Promise.all(["../hall-of-fame/games.json","../../data/archive/schedule-exceptions.json"].map(async url=>{
+    const response=await fetch(url);if(!response.ok)throw new Error("Weather unavailable");return response.json()
   }));
   for(const row of archive)rows.set(row[0],row);
-  for(const e of exceptions.cancellations)exclusions.set(e.date,"Game cancelled");
-  for(const e of exceptions.outOfWindow)exclusions.set(e.date,e.occasion+" · "+Number(e.start.slice(0,2))+" a.m. start, outside the game-hour archive");
-  for(const e of exceptions.extraGames)extras.set(e.date,e.occasion+(e.status==="announced"?" · announced":" · confirmed played"));
-  for(const pause of exceptions.pauses){
-    for(let t=+localDate(pause.start);t<=+localDate(pause.end);t+=dayMs){
-      const d=new Date(t);
-      if(exceptions.weekdays.includes(d.getUTCDay()))exclusions.set(isoDay(d),pause.reason);
+  for(const e of schedule.cancellations)gaps.set(e.date,"Game cancelled");
+  for(const e of schedule.outOfWindow)gaps.set(e.date,e.occasion+" · "+Number(e.start.slice(0,2))+" a.m. start, outside this archive");
+  for(const e of schedule.extraGames)extras.set(e.date,e.occasion+(e.status==="announced"?" · announced":" · confirmed played"));
+  for(const pause of schedule.pauses){
+    for(let t=dateMs(pause.start);t<=dateMs(pause.end);t+=dayMs){
+      if(schedule.weekdays.includes(new Date(t).getUTCDay()))gaps.set(isoDate(t),pause.reason);
     }
   }
   const years=[...new Set(archive.map(r=>r[0].slice(0,4)))].sort().reverse();
   for(const y of years)year.add(new Option(y,y));
-  year.value=years[0];year.disabled=false;drawYear();
+  year.value=years[0];year.disabled=false;calendar();
 }
-load().catch(()=>{element("selectedDate").textContent="The calendar couldn’t load. Refresh to try again."});
+load().catch(()=>{$("dateLabel").textContent="The weather strips couldn’t load. Refresh to try again."});
 </script>
 </main></body></html>

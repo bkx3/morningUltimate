@@ -17,6 +17,7 @@
       .stage-tools label {font-size:.9rem;}
       .stage-tools button,.stage-tools select,.stage-dialog button {min-height:44px;padding:0 12px;border:1px solid currentColor;border-radius:4px;background:var(--paper);color:var(--ink);font:inherit;}
       .stage-tools select {max-width:100%;flex:0 1 auto;}
+      .stage-tools a + a {margin-left:0;}
       .stage-tools a {color:inherit;font-size:.88rem;margin-left:auto;text-underline-offset:.2em;}
       .stage-tools :focus-visible,.stage-dialog :focus-visible {outline:3px solid currentColor;outline-offset:2px;}
       .stage-note {max-width:1180px;margin:5px auto 0;font-size:.78rem;line-height:1.3;}
@@ -350,6 +351,7 @@
         <label for="caseSelect">Example</label>
         <select id="caseSelect"><option value="ordinary">Ordinary</option><option value="cold">Cold, not a record</option><option value="close">Near the record</option><option value="cold-record">Possible cold record</option><option value="heat">Possible heat record</option><option value="wind">Possible wind record</option><option value="darkest">Darkest game</option><option value="first-light">First full hour</option><option value="last-light">Last full hour</option><option value="light-returns">Daylight returns</option><option value="last-before-fall">Last full hour before autumn gap</option><option value="fall-light-returns">Full daylight after fall-back</option><option value="last-of-year">Last of the year</option><option value="holiday">Special game</option><option value="venue">Field notice</option><option value="playing">Game underway</option></select>
         <button type="button" id="nextCase" aria-label="Next example">→</button>
+        <a href="/test/hall-of-fame/">Hall of Fame</a>
         <a href="/">Live homepage</a>
       </div>
       <p class="stage-note">Sample scenarios, not current conditions or game notices. Daylight examples use the 2027 weekday schedule.</p>
@@ -381,20 +383,12 @@
     </div>
 
 
-    <dialog id="hallPreview" class="stage-dialog" aria-labelledby="hallTitle">
-      <h2 id="hallTitle">Hall of Fame link preview</h2>
-      <p>This would open the matching record: <strong id="hallTarget"></strong>. The Hall of Fame itself isn’t part of this preview.</p>
-      <form method="dialog"><button>Back to the example</button></form>
-    </dialog>
     <script>
       const cases = [["ordinary","Ordinary","Wednesday, December 9","7 a.m.","Rain or shine."],["cold","Cold, not a record","Friday, December 11","7 a.m.","Even if it’s cold out!"],["close","Near the record","Monday, January 11","7 a.m.","It could be one of our ","coldest games ever","."],["cold-record","Possible cold record","Friday, January 15","7 a.m.","This could be our ","coldest game ever","."],["heat","Possible heat record","Monday, June 7","7 a.m.","We might get our ","warmest game of the year","!"],["wind","Possible wind record","Wednesday, February 24","7 a.m.","Hold on to your discs. It could be our ","gustiest game of the year","."],["darkest","Darkest game","Friday, November 5","7 a.m.","It’ll be our ","darkest game of the year","!"],["first-light","First full hour","Monday, February 15","7 a.m.","Sun’s already up at the first pull: our ","first full hour of daylight this year","."],["last-light","Last full hour","Friday, March 12","7 a.m.","One more sunny start: our ","last full hour of daylight before the clocks change","."],["light-returns","Daylight returns","Monday, March 29","7 a.m.","Daylight’s back: our ","first full hour since the clocks changed","."],["last-before-fall","Last full hour before autumn gap","Friday, September 24","7 a.m.","Enjoy the early sun: our ","last full hour of daylight for a while","."],["fall-light-returns","Full daylight after fall-back","Monday, November 8","7 a.m.","The clocks fell back, and ","a full hour of daylight is back","."],["last-of-year","Last of the year","Friday, November 26","7 a.m.","Catch it while you can: our ","last full hour of daylight this year","."],["holiday","Special game","Thursday, November 26","7 a.m.","Special Thanksgiving game!"],["venue","Field notice","Wednesday, December 9","7 a.m.","Different field today. Check the mailing list."],["playing","Game underway","We’re playing right now","","And it’s great!"]];
       const sel = document.getElementById("caseSelect");
       const heading = document.getElementById("nextGame");
       const weather = document.getElementById("weatherLine");
-      const hall = document.getElementById("hallPreview");
-      const hallTarget = document.getElementById("hallTarget");
       let current = 0;
-      let hallTrigger;
       function fit() {
         document.querySelectorAll(".headline-line").forEach((line) => {
           let size = Math.min(window.innerWidth * .18, 154);
@@ -419,15 +413,9 @@
         weather.replaceChildren(document.createTextNode(linked ? intro : keepLastTwoWords(intro)));
         if (linked) {
           const link = document.createElement("a");
-          link.href = "#hallPreview";
+          const metric = id === "heat" ? "heat" : id === "wind" ? "gust" : id.includes("light") || id === "darkest" || id === "last-of-year" || id === "last-before-fall" ? "daylight" : "cold";
+          link.href = "/test/hall-of-fame/?metric=" + metric;
           link.textContent = keepLastTwoWords(linked);
-          link.setAttribute("aria-haspopup", "dialog");
-          link.addEventListener("click", (event) => {
-            event.preventDefault();
-            hallTrigger = link;
-            hallTarget.textContent = linked;
-            hall.showModal();
-          });
           weather.append(link, document.createTextNode(outro));
         }
         if (save) {
@@ -443,7 +431,6 @@
       sel.addEventListener("change", () => show(sel.selectedIndex, true));
       document.getElementById("prevCase").addEventListener("click", () => show(current - 1, true));
       document.getElementById("nextCase").addEventListener("click", () => show(current + 1, true));
-      hall.addEventListener("close", () => hallTrigger?.focus());
       window.addEventListener("resize", fit);
       window.addEventListener("pageshow", () => show(fromUrl(), false));
       show(fromUrl(), false);

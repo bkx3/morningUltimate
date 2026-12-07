@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Weather Hall of Fame · Morning Ultimate</title>
+<style>
+:root{color-scheme:light dark;--bg:#f7f3e9;--in:#1d1b18;--dim:#544e43;--sheet:#fffdf6;--edge:#cbc2ae;--accent:#a63221;--accentbg:#f9e0d6;--dot:#a63221;--yellow:#f8ff4f}
+@media(prefers-color-scheme:dark){:root{--bg:#16151b;--in:#fff8ed;--dim:#c7bdad;--sheet:#222027;--edge:#524c55;--accent:#ffab96;--accentbg:#402b32;--dot:#ffab96}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--in);font:1rem/1.5 system-ui,sans-serif}
+main{width:min(1120px,100% - 2rem);margin:auto;padding:1.5rem 0 3rem}
+a{color:var(--accent);text-underline-offset:.2em}button,select,input{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
+.top{display:flex;align-items:center;justify-content:space-between;gap:1rem;flex-wrap:wrap}
+.top a{font-weight:700}.badge{font-size:.72rem;padding:.18rem .55rem;border:1px solid var(--edge);border-radius:99px;color:var(--dim)}
+.eyebrow{margin:2rem 0 .3rem;color:var(--accent);font-size:.78rem;font-weight:850;letter-spacing:.13em;text-transform:uppercase}
+h1,h2,h3,p{margin:0}
+h1{font-size:clamp(2.45rem,6.6vw,5.7rem);letter-spacing:-.065em;line-height:.96;font-weight:950;text-wrap:balance}
+.deck{color:var(--dim);margin:.85rem 0 0;max-width:65ch}
+.records{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(151px,100%),1fr));gap:.65rem;margin:1.55rem 0 2.2rem}
+.record{cursor:pointer;text-align:left;display:grid;align-content:start;gap:.25rem;padding:.8rem 1rem;border:1px solid var(--edge);border-top:4px solid var(--accent);border-radius:.4rem;background:var(--sheet);min-height:7.8rem;box-shadow:0 2px 0 var(--edge)}
+.record:hover,.record[aria-pressed=true]{background:var(--accentbg)}
+.record .name{font-weight:780;font-size:.9rem}
+.record strong{font-size:clamp(1.75rem,3vw,2.65rem);letter-spacing:-.06em;line-height:1.03;font-variant-numeric:tabular-nums}
+.record .date{font-size:.82rem;color:var(--dim)}
+.explore{scroll-margin-top:1rem}
+h2{font-size:clamp(1.55rem,4vw,2.4rem);letter-spacing:-.035em;line-height:1.1}
+.explore>.helper{margin:.45rem 0 1rem}
+.panel{background:var(--sheet);border:1px solid var(--edge);border-radius:.55rem;padding:clamp(.75rem,2vw,1.25rem)}
+.filters{display:flex;flex-wrap:wrap;align-items:end;gap:.65rem .85rem}
+.filters label{display:grid;gap:.24rem;min-width:0;font-weight:650;font-size:.82rem;color:var(--dim)}
+select,.control{min-height:44px;background:var(--bg);border:1px solid var(--edge);padding:.35rem .65rem;border-radius:.3rem;color:var(--in)}
+.control{cursor:pointer;white-space:normal}.control:hover{border-color:var(--accent)}.control:disabled{opacity:.5;cursor:default}
+.chart-title{margin:1.1rem 0 .25rem;font-size:1.12rem;font-weight:800;text-wrap:balance}
+.helper,.status{color:var(--dim);font-size:.91rem}
+#chart{display:block;width:100%;height:clamp(230px,40vw,365px);touch-action:pan-y;cursor:crosshair}
+.game-detail{margin:.6rem 0 0;display:grid;grid-template-columns:1fr auto;align-items:center;gap:.2rem .75rem;border-left:4px solid var(--accent);background:var(--accentbg);padding:.7rem .8rem;border-radius:.2rem}
+.game-detail[hidden]{display:none}
+.game-detail strong{font-size:1.07rem}.game-detail .mini{color:var(--dim);font-size:.84rem;grid-column:1/-1}
+.list{margin-top:1.35rem}
+.listhead{display:flex;align-items:end;justify-content:space-between;gap:.8rem;flex-wrap:wrap}
+.listhead h3{font-size:1.25rem}
+.tablebox{margin-top:.6rem}
+table{width:100%;border-collapse:collapse;text-align:left;font-variant-numeric:tabular-nums}
+th,td{padding:.46rem .5rem;border-bottom:1px solid var(--edge)}
+th:last-child,td:last-child{text-align:right}
+tbody tr[aria-current=true]{background:var(--accentbg)}
+.date-button{border:0;text-decoration:underline;text-underline-offset:.18em;color:var(--accent);padding:0;background:none;cursor:pointer;text-align:left;min-height:32px}
+.pager{display:flex;justify-content:space-between;align-items:center;gap:.55rem;flex-wrap:wrap;margin-top:.75rem}
+details{margin-top:1.4rem;color:var(--dim);font-size:.94rem}
+details summary{cursor:pointer;font-weight:750;color:var(--in)}
+details p{margin-top:.55rem;max-width:85ch}
+@media(max-width:520px){main{width:calc(100% - 1.25rem)}.records{grid-template-columns:1fr 1fr}.filters label:first-child{flex:1 0 100%}select{max-width:100%}td,th{padding:.36rem .3rem}}
+</style>
+</head>
+<body><main>
+<nav class="top" aria-label="Staging navigation"><a href="/test/">← Morning Ultimate preview</a><span class="badge">Staging</span></nav>
+<header>
+<p class="eyebrow">7–8 a.m. Pacific · Palo Alto</p>
+<h1>Weather Hall of Fame</h1>
+<p class="deck">The standouts from 3,913 Monday, Wednesday and Friday games, December 2001 to December 2026. Pick a record, or go looking for your own.</p>
+</header>
+<section id="records" class="records" aria-label="All-time records"></section>
+<section id="explore" class="explore" aria-labelledby="explore-title">
+<h2 id="explore-title">Explore the games</h2>
+<p class="helper">Pick a metric, narrow it down, then tap a point or choose a date from the table.</p>
+<div class="panel">
+<div class="filters" aria-label="Chart filters">
+<label>Metric<select id="metric"></select></label>
+<label>Year<select id="year"><option value="">All years</option></select></label>
+<label>Day<select id="day"><option value="">All weekdays</option><option value="1">Monday</option><option value="3">Wednesday</option><option value="5">Friday</option></select></label>
+<button id="reset" class="control" type="button">Reset filters</button>
+</div>
+<p id="chartTitle" class="chart-title"></p>
+<p id="coverage" class="status"></p>
+<canvas id="chart" tabindex="0" aria-label="Game weather scatter plot" aria-describedby="chartHelp">Chart unavailable. The sortable table below has the same data.</canvas>
+<p id="chartHelp" class="helper">Each dot is a game. Click or tap to select. With the chart focused, use ← and → to move by game.</p>
+<div class="game-detail" id="detail" aria-live="polite"><strong id="pickedDate"></strong><strong id="pickedValue"></strong><span class="mini" id="pickedContext"></span></div>
+<div class="list">
+<div class="listhead"><h3>Game log</h3><label>Sort <select id="sort"><option value="recent">Newest first</option><option value="old">Oldest first</option><option value="high">Highest value</option><option value="low">Lowest value</option></select></label></div>
+<div class="tablebox"><table><thead><tr><th scope="col">Game date</th><th scope="col" id="metricHead">Value</th></tr></thead><tbody id="rows"></tbody></table></div>
+<div class="pager"><button id="prev" class="control" type="button">Previous</button><span id="pageStatus" class="status" aria-live="polite"></span><button id="next" class="control" type="button">Next</button></div>
+</div>
+</div>
+<details><summary>How these records were made</summary>
+<p>We count each scheduled Monday, Wednesday and Friday from Dec 7, 2001 through Dec 4, 2026 as played, using Mayfield as the weather reference point. Weather comes from <a href="https://open-meteo.com/en/docs/historical-weather-api">Open-Meteo / Copernicus ERA5</a>, not a sensor on the field. Cold and heat are the lower and higher of the 7 and 8 a.m. readings. Sustained wind averages those two readings. The gust is the higher of the two sampled gust values, not a measured peak for the full game. Precipitation and solar radiation cover the hour ending at 8 a.m.</p>
+<p>The final two dates use ECMWF IFS while ERA5 was unavailable. They’re labeled in the explorer and excluded from modeled weather records for a fair comparison. Daylight is calculated at Mayfield using the <a href="https://gmd-prod.cmdl.noaa.gov/grad/solcalc/calcdetails.html">standard sunrise convention</a>; it counts minutes after sunrise and doesn’t account for clouds, hills or lights. Use solar radiation to explore how much sunlight actually reached the surface in the model. Weather data used under <a href="https://open-meteo.com/en/pricing">CC BY 4.0</a>; filtered and aggregated here.</p>
+</details>
+<noscript><p>Turn on JavaScript to browse the archive.</p></noscript>
+</main>
+<script src="./hall.js" defer></script>
+</body></html>

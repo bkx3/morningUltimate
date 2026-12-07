@@ -47,6 +47,7 @@
       :root {
         color-scheme: dark;
         --ink: #fffaf2;
+        --info-size: clamp(0.95rem, 2vw, 1.35rem);
         --paper: #090912;
         --hot: #f8ff4f;
         --red: #ff4e34;
@@ -158,9 +159,9 @@
       h2 {
         max-width: 860px;
         margin: 34px auto 0;
-        color: rgba(255, 250, 242, 0.9);
-        font-size: clamp(1.15rem, 3vw, 2.4rem);
-        font-weight: 760;
+        color: var(--ink);
+        font-size: var(--info-size);
+        font-weight: 600;
         letter-spacing: 0;
         line-height: 1.12;
         text-wrap: balance;
@@ -181,7 +182,7 @@
         gap: 10px;
         margin-top: 18px;
         color: rgba(255, 250, 242, 0.8);
-        font-size: clamp(0.95rem, 2vw, 1.35rem);
+        font-size: var(--info-size);
         font-weight: 400;
         line-height: 1.2;
         text-decoration: none;
@@ -278,8 +279,8 @@
             linear-gradient(180deg, rgba(255, 250, 242, 0.22), rgba(255, 250, 242, 0.86));
         }
 
-        h2 {
-          color: rgba(9, 9, 18, 0.84);
+        main h2 {
+          color: #000;
         }
 
         .location-link {

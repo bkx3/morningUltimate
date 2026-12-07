@@ -6,14 +6,14 @@ import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
 
 const root = new URL("../", import.meta.url);
-for (const path of ["index.html", "test/index.html", "test/hall-of-fame/index.html"]) {
+for (const path of ["index.html", "hall-of-fame/index.html", "test/index.html", "test/hall-of-fame/index.html"]) {
   const html = await readFile(new URL(path, root), "utf8");
   for (const [, attributes, source] of html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi)) {
     if (/type="application\/ld\+json"/.test(attributes)) JSON.parse(source);
     else new Script(source, { filename: path });
   }
 }
-for (const path of ["test/hall-of-fame/hall.js", "scripts/set-weather-message.mjs"]) {
+for (const path of ["hall-of-fame/hall.js", "test/hall-of-fame/hall.js", "scripts/set-weather-message.mjs"]) {
   const result = spawnSync(process.execPath, ["--check", new URL(path, root).pathname], { encoding: "utf8" });
   assert.equal(result.status, 0, result.stderr);
 }

@@ -74,7 +74,18 @@ For connector deployment, build a tree on the latest main tree using only review
 files, create a commit with current main as parent, then update main with an
 expected-head check. If it fails, read and reconcile the new head; never force it.
 
-## Production launch checklist
+## Publishing the Hall of Fame
+
+Production serves its own HTML, JavaScript and archive from `hall-of-fame/`. Stage
+future changes in `test/hall-of-fame/`. To release a reviewed version, run
+`node scripts/release-hall.mjs` from the repo root, inspect the production diff,
+run the checks above and push to `main`. Verify the live homepage link, chart
+and local data after Pages deploys. Reverting the release commit rolls back the
+public chart independently of staging.
+
+The first public Hall of Fame release uses the staging version at `4ae0e0e`.
+
+## Production homepage redesign checklist
 
 - [ ] Get Brian's explicit launch approval for the reviewed version at `/`.
 - [ ] Revalidate the recovered pipeline before refreshing data. Keep original

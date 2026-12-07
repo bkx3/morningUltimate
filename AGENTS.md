@@ -1,8 +1,8 @@
 # Morning Ultimate
 
 - Read `README.md`, `docs/DEVELOPMENT.md` and `docs/ARCHIVE.md` before changing the site.
-- Production `/` stays unchanged until Brian explicitly approves launch. Staging is
-  under `test/`. A push to `main` publishes both trees, so check the complete diff.
+- `/` and `/hall-of-fame/` are live. Stage further design changes under `test/`
+  until Brian approves release. A push to `main` publishes both trees, so check the complete diff.
 - Preserve the approved homepage design, regular-weight Hall of Fame filters,
   reserved space for small × controls, and the existing record-first order.
 - Keep the Hall of Fame header to the title alone: no eyebrow, subtitle or introductory paragraph.

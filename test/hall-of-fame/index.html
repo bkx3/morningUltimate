@@ -29,7 +29,14 @@ h2{font-size:clamp(1.55rem,4vw,2.4rem);letter-spacing:-.035em;line-height:1.1}
 .explore>.panel{margin-top:.85rem}
 .panel{background:var(--sheet);border:1px solid var(--edge);border-radius:.55rem;padding:clamp(.75rem,2vw,1.25rem)}
 .filters{display:flex;flex-wrap:wrap;align-items:end;gap:.65rem .85rem}
-.filters label{display:grid;gap:.24rem;min-width:0;font-weight:400;font-size:.82rem;color:var(--dim)}
+.filter{display:grid;gap:.24rem;min-width:0}
+.filter label{font-size:.82rem;color:var(--dim)}
+.picker{display:flex;align-items:center;gap:.2rem;min-width:0}
+.picker select{min-width:0}
+.clear-filter{display:grid;place-items:center;flex:0 0 44px;min-width:44px;height:44px;padding:0;border:0;background:none;cursor:pointer}
+.clear-filter[hidden]{display:none}
+.clear-filter span{width:24px;height:24px;border:1px solid var(--edge);border-radius:50%;font-size:1rem;line-height:20px;text-align:center;color:var(--dim)}
+.clear-filter:hover span{background:var(--accentbg);color:var(--accent);border-color:var(--accent)}
 select,select option{font-weight:400}
 select,.control{min-height:44px;background:var(--bg);border:1px solid var(--edge);padding:.35rem .65rem;border-radius:.3rem;color:var(--in)}
 .control{cursor:pointer;white-space:normal}.control:hover{border-color:var(--accent)}.control:disabled{opacity:.5;cursor:default}
@@ -52,7 +59,7 @@ tbody tr[aria-current=true]{background:var(--accentbg)}
 details{margin-top:1.4rem;color:var(--dim);font-size:.94rem}
 details summary{cursor:pointer;font-weight:750;color:var(--in)}
 details p{margin-top:.55rem;max-width:85ch}
-@media(max-width:520px){main{width:calc(100% - 1.25rem)}.records{grid-template-columns:1fr 1fr}.filters label:first-child{flex:1 0 100%}select{max-width:100%}td,th{padding:.36rem .3rem}}
+@media(max-width:520px){main{width:calc(100% - 1.25rem)}.records{grid-template-columns:1fr 1fr}.filters .filter:first-child{flex:1 0 100%}select{max-width:100%}td,th{padding:.36rem .3rem}}
 </style>
 </head>
 <body><main>
@@ -66,10 +73,9 @@ details p{margin-top:.55rem;max-width:85ch}
 <h2 id="explore-title">Explore the games</h2>
 <div class="panel">
 <div class="filters" aria-label="Chart filters">
-<label>Metric<select id="metric"></select></label>
-<label>Year<select id="year"><option value="">All years</option></select></label>
-<label>Day<select id="day"><option value="">All weekdays</option><option value="1">Monday</option><option value="3">Wednesday</option><option value="5">Friday</option></select></label>
-<button id="reset" class="control" type="button">Reset filters</button>
+<div class="filter"><label for="metric">Metric</label><div class="picker"><select id="metric"></select><button class="clear-filter" type="button" data-clear="metric" aria-label="Reset metric" hidden><span aria-hidden="true">×</span></button></div></div>
+<div class="filter"><label for="year">Year</label><div class="picker"><select id="year"><option value="">All years</option></select><button class="clear-filter" type="button" data-clear="year" aria-label="Clear year filter" hidden><span aria-hidden="true">×</span></button></div></div>
+<div class="filter"><label for="day">Day</label><div class="picker"><select id="day"><option value="">All weekdays</option><option value="1">Monday</option><option value="3">Wednesday</option><option value="5">Friday</option></select><button class="clear-filter" type="button" data-clear="day" aria-label="Clear day filter" hidden><span aria-hidden="true">×</span></button></div></div>
 </div>
 <p id="chartTitle" class="chart-title"></p>
 <p id="coverage" class="status"></p>

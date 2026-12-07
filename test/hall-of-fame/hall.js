@@ -10,7 +10,9 @@ const metrics={
 };
 const records=[["cold","Coldest"],["heat","Hottest"],["wind","Windiest · sustained"],["gust","Biggest gust"],["daylight","Darkest"]];
 const $=id=>document.getElementById(id);
-const ui=Object.fromEntries(["records","metric","year","day","reset","chart","chartTitle","coverage","detail","pickedDate","pickedValue","pickedContext","sort","metricHead","rows","prev","next","pageStatus"].map(id=>[id,$(id)]));
+const ui=Object.fromEntries(["records","metric","year","day","chart","chartTitle","coverage","detail","pickedDate","pickedValue","pickedContext","sort","metricHead","rows","prev","next","pageStatus"].map(id=>[id,$(id)]));
+const defaults={metric:"cold",year:"",day:""};
+const clearButtons=[...document.querySelectorAll(".clear-filter")];
 const dayNames={1:"Monday",3:"Wednesday",5:"Friday"};
 const formatFull=new Intl.DateTimeFormat("en-US",{weekday:"long",month:"long",day:"numeric",year:"numeric",timeZone:"UTC"});
 const formatShort=new Intl.DateTimeFormat("en-US",{month:"short",day:"numeric",year:"numeric",timeZone:"UTC"});
@@ -64,6 +66,7 @@ function updateSelected(row,{sync=true,locate=false}={}){
 }
 function filter(preferred){
   const k=ui.metric.value,m=metrics[k];
+  for(const b of clearButtons)b.hidden=ui[b.dataset.clear].value===defaults[b.dataset.clear];
   shown=games.filter(g=>(!ui.year.value||g.iso.slice(0,4)===ui.year.value)&&(!ui.day.value||g.day===Number(ui.day.value)));
   chron=shown.filter(g=>g.v[m.index]!=null);
   sorted=[...chron].sort((a,b)=>{
@@ -148,7 +151,9 @@ async function start(){
   else if(Object.hasOwn(metrics,key))ui.sort.value=metrics[key].sort;
   buildRecords();ready=true;
   for(const field of [ui.metric,ui.year,ui.day,ui.sort])field.addEventListener("change",()=>filter(field===ui.sort?null:selected?.iso));
-  ui.reset.addEventListener("click",()=>{ui.metric.value="cold";ui.year.value="";ui.day.value="";ui.sort.value="recent";filter();});
+  for(const b of clearButtons)b.addEventListener("click",()=>{
+    const k=b.dataset.clear;ui[k].value=defaults[k];ui[k].focus({preventScroll:true});filter(selected?.iso);
+  });
   ui.prev.addEventListener("click",()=>{if(page>0){page--;paintTable();}});
   ui.next.addEventListener("click",()=>{if((page+1)*pageSize<sorted.length){page++;paintTable();}});
   new ResizeObserver(draw).observe(ui.chart);

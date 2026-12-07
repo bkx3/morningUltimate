@@ -29,12 +29,12 @@ h2{font-size:clamp(1.55rem,4vw,2.4rem);letter-spacing:-.035em;line-height:1.1}
 .explore>.panel{margin-top:.85rem}
 .panel{background:var(--sheet);border:1px solid var(--edge);border-radius:.55rem;padding:clamp(.75rem,2vw,1.25rem)}
 .filters{display:flex;flex-wrap:wrap;align-items:end;gap:.65rem .85rem}
-.filter{display:grid;gap:.24rem;min-width:0}
+.filter{display:grid;grid-template-rows:auto 44px;gap:.24rem;min-width:0}
 .filter label{font-size:.82rem;color:var(--dim)}
-.picker{display:flex;align-items:center;gap:.2rem;min-width:0}
-.picker select{min-width:0}
+.picker{display:flex;align-items:center;gap:.2rem;min-width:0;height:44px}
+.picker select{min-width:0;height:44px;box-sizing:border-box}
 .clear-filter{display:grid;place-items:center;flex:0 0 44px;min-width:44px;height:44px;padding:0;border:0;background:none;cursor:pointer}
-.clear-filter[hidden]{display:none}
+.clear-filter[hidden]{display:grid;visibility:hidden;pointer-events:none}
 .clear-filter span{width:24px;height:24px;border:1px solid var(--edge);border-radius:50%;font-size:1rem;line-height:20px;text-align:center;color:var(--dim)}
 .clear-filter:hover span{background:var(--accentbg);color:var(--accent);border-color:var(--accent)}
 select,select option{font-weight:400}
@@ -105,11 +105,11 @@ details p{margin-top:.55rem;max-width:85ch}
 </div>
 </div>
 <details><summary>How these records were made</summary>
-<p>The archive contains 3,842 mornings. It assumes the regular Mon/Wed/Fri schedule unless the group archive documents a gap or cancellation. It excludes the March 18–August 28, 2020 pause and two confirmed one-off cancellations, and includes confirmed Thanksgiving games in 2024 and 2026. Mayfield is the fixed weather reference point, not a claim that every game took place there. Weather comes from <a href="https://open-meteo.com/en/docs/historical-weather-api">Open-Meteo / Copernicus ERA5</a>, not a sensor on the field. Cold and heat are the lower and higher of the 7 and 8 a.m. readings. Sustained wind averages those two readings. The gust is the higher of the two sampled gust values, not a measured peak for the full game. Precipitation and solar radiation cover the hour ending at 8 a.m.</p>
+<p>The archive contains 3,844 mornings. It assumes the regular Mon/Wed/Fri schedule unless the group archive documents a gap or cancellation. It excludes the March 18–August 28, 2020 pause and two confirmed one-off cancellations, and includes Thanksgiving games played in 2023, 2024 and 2026 and the 7 a.m. game announced in 2022. Games at other start times, including Thanksgiving 2021 at 8 a.m., are outside this comparison. Mayfield is the fixed weather reference point, not a claim that every game took place there. Weather comes from <a href="https://open-meteo.com/en/docs/historical-weather-api">Open-Meteo / Copernicus ERA5</a>, not a sensor on the field. Cold and heat are the lower and higher of the 7 and 8 a.m. readings. Sustained wind averages those two readings. The gust is the higher of the two sampled gust values, not a measured peak for the full game. Precipitation and solar radiation cover the hour ending at 8 a.m.</p>
 <p>The final two dates use ECMWF IFS while ERA5 was unavailable. They’re labeled in the explorer and excluded from modeled weather records for a fair comparison. Daylight is calculated at Mayfield using the <a href="https://gmd-prod.cmdl.noaa.gov/grad/solcalc/calcdetails.html">standard sunrise convention</a>; it counts minutes after sunrise and doesn’t account for clouds, hills or lights. Use solar radiation to explore how much sunlight actually reached the surface in the model. Weather data used under <a href="https://open-meteo.com/en/pricing">CC BY 4.0</a>; filtered and aggregated here.</p>
 </details>
 <noscript><p>Turn on JavaScript to browse the archive.</p></noscript>
 </main>
-<script src="./hall.js" defer></script>
+<script src="./hall.js?v=gesture2" defer></script>
 </body></html>
 

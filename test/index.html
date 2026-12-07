@@ -33,7 +33,7 @@
         text-transform:none;
         text-shadow:none;
         white-space:normal;
-        text-wrap:pretty;
+        text-wrap:balance;
       }
       @media (prefers-color-scheme: light) { #weatherLine {color:#484a55;} }
       #weatherLine a {color:inherit;text-decoration-thickness:.08em;text-underline-offset:.13em;box-decoration-break:clone;-webkit-box-decoration-break:clone;}
@@ -408,16 +408,19 @@
           line.style.letterSpacing = remaining / Math.max(line.textContent.trim().length + 1, 1) + "px";
         });
       }
+      function keepLastTwoWords(text) {
+        return text.replace(/(\S)[ \t]+(\S+)([ \t]*)$/, "$1\u00a0$2$3");
+      }
       function show(index, save) {
         current = (index + cases.length) % cases.length;
         const [id, , date, time, intro, linked, outro] = cases[current];
         sel.value = id;
         heading.textContent = time ? date + " at " + time : date;
-        weather.replaceChildren(document.createTextNode(intro));
+        weather.replaceChildren(document.createTextNode(linked ? intro : keepLastTwoWords(intro)));
         if (linked) {
           const link = document.createElement("a");
           link.href = "#hallPreview";
-          link.textContent = linked;
+          link.textContent = keepLastTwoWords(linked);
           link.setAttribute("aria-haspopup", "dialog");
           link.addEventListener("click", (event) => {
             event.preventDefault();

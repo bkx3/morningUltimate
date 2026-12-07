@@ -63,6 +63,8 @@
         "sameAs": "https://pickupultimate.com/games/paloaltoultimate"
       }
     </script>
+    <link rel="stylesheet" href="/assets/home-controls.css">
+    <script src="/assets/calendar-copy.js" defer></script>
     <link rel="alternate" type="text/calendar" title="Morning Ultimate" href="/games.ics">
     <style>
       :root {
@@ -108,7 +110,6 @@
         display: grid;
         min-height: 100vh;
         place-items: center;
-        overflow: hidden;
         padding: 28px;
         isolation: isolate;
       }
@@ -191,28 +192,6 @@
         margin: 0;
         font-size: inherit;
         font-weight: inherit;
-      }
-
-      .location-link {
-        display: inline-grid;
-        max-width: min(100%, 720px);
-        grid-template-columns: auto minmax(0, max-content);
-        align-items: center;
-        justify-content: center;
-        gap: 10px;
-        margin-top: 18px;
-        color: rgba(255, 250, 242, 0.8);
-        font-size: clamp(0.95rem, 2vw, 1.35rem);
-        font-weight: 400;
-        line-height: 1.2;
-        text-decoration: none;
-        text-wrap: balance;
-      }
-
-      .location-link svg {
-        width: 1.05em;
-        height: 1.05em;
-        flex: 0 0 auto;
       }
 
       .actions {
@@ -303,10 +282,6 @@
           color: rgba(9, 9, 18, 0.84);
         }
 
-        .location-link {
-          color: rgba(9, 9, 18, 0.8);
-        }
-
         .button {
           border-color: var(--paper);
         }
@@ -330,16 +305,6 @@
           line-height: 0.98;
         }
 
-        .location-link {
-          max-width: 340px;
-          grid-template-columns: auto 1fr;
-          text-align: left;
-        }
-
-        .location-link svg {
-          margin-top: 0.08em;
-        }
-
         .actions {
           display: grid;
           grid-template-columns: 1fr;
@@ -350,17 +315,6 @@
         }
       }
 
-
-      .calendar {
-        margin: 24px auto 0;
-        width: fit-content;
-        max-width: 100%;
-        text-align: center;
-      }
-      .calendar summary { cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
-      .calendar p { margin: 10px 0; }
-      .calendar a { color: inherit; }
-      .calendar input { max-width: 100%; width: 34ch; padding: 5px; font: inherit; }
 
       @media (prefers-reduced-motion: reduce) {
         *,
@@ -389,8 +343,7 @@
             <svg aria-hidden="true" viewBox="0 0 24 24" fill="none">
               <path d="M12 21s7-5.2 7-12A7 7 0 1 0 5 9c0 6.8 7 12 7 12Z" stroke="currentColor" stroke-width="2" />
               <circle cx="12" cy="9" r="2.4" stroke="currentColor" stroke-width="2" />
-            </svg>
-            <span id="fieldName">Mayfield Soccer Complex @ El Camino Real and Page Mill rd</span>
+            </svg>&nbsp;<span id="fieldName">Mayfield Soccer Complex @ El Camino Real and Page Mill rd</span>
           </a>
         </h3>
         <nav class="actions" aria-label="Primary">
@@ -401,9 +354,16 @@
         </nav>
         <details class="calendar">
           <summary>Subscribe to game calendar</summary>
-          <p><a href="webcal://morningultimate.com/games.ics">Subscribe in Apple Calendar</a></p>
-          <p>In Google Calendar, choose Other calendars → From URL.</p>
-          <label>Calendar URL <input type="url" readonly value="https://morningultimate.com/games.ics"></label>
+          <div class="calendar-panel">
+            <p><a href="webcal://morningultimate.com/games.ics">Subscribe in Apple Calendar</a></p>
+            <p>In Google Calendar, choose Other calendars → From URL.</p>
+            <label for="calendarUrl">Calendar URL</label>
+            <div class="calendar-copy-row">
+              <input id="calendarUrl" type="url" readonly value="https://morningultimate.com/games.ics">
+              <button type="button" id="copyCalendarUrl" hidden>Copy</button>
+            </div>
+            <div class="calendar-status" role="status"></div>
+          </div>
         </details>
       </main>
     </div>

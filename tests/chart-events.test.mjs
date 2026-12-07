@@ -190,11 +190,11 @@ test("hover stays hidden for touch and during drag or native pinch", () => {
   h.chart.dispatch("pointermove", event);assert(h.elements.get("chartTip").hidden);
 });
 
-test("first-pull view plots the 7 a.m. reading and only shades game-hour daylight at closer ranges", () => {
+test("first-pull view plots the 7 a.m. reading and only shades sunrise at closer ranges", () => {
   const h = harness();
   h.run('ui.metric.value="firstPull"; ui.year.value="2026"; filter("2026-12-04")');
   const legend = h.elements.get("chartKey");
-  const key = h.elements.get("daylightKey");
+  const key = h.elements.get("sunriseKey");
   assert.equal(legend.hidden, false);
   assert.equal(key.style.visibility, "visible");
   const point = h.run("points.at(-1)");
@@ -215,19 +215,21 @@ test("first-pull view plots the 7 a.m. reading and only shades game-hour dayligh
   assert.equal(legend.hidden, true, "The first-pull legend only describes the temperature chart");
 });
 
-test("daylight band and right axis share a fixed zero-to-sixty-minute scale", () => {
+test("sunrise band uses Pacific clock time even when two games have full daylight", () => {
   const h = harness();
   const plotted = h.run(`(() => {
     const ticks = [], points = [];
     ctx.fillText = (label, x, y) => ticks.push([label, y]);
     ctx.moveTo = (x, y) => points.push([x, y]);
     ctx.lineTo = (x, y) => points.push([x, y]);
-    chron = [0, 45, 60].map((minutes, i) => ({ t: i * DAY, v: {5: minutes} }));
-    drawDaylightBand(0, 2 * DAY, t => t / DAY, 0, 2, 10, 130, () => "#333");
+    chron = ["06:00:00", "06:45:00", "07:30:00"].map((sunrise, i) => ({
+      t: i * DAY, v: {5: i === 2 ? 30 : 60, 10: sunrise}
+    }));
+    drawSunriseBand(0, 2 * DAY, t => t / DAY, 0, 2, 10, 130, () => "#333");
     return JSON.stringify({ ticks, trace: points.slice(0, 3) });
   })()`);
   assert.deepEqual(JSON.parse(plotted), {
-    ticks: [["0", 130], ["15", 100], ["30", 70], ["45", 40], ["60", 10]],
-    trace: [[0, 130], [1, 40], [2, 10]],
+    ticks: [["5:30", 10], ["6:00", 34], ["6:30", 58], ["7:00", 82], ["7:30", 106], ["8:00", 130]],
+    trace: [[0, 34], [1, 70], [2, 106]],
   });
 });

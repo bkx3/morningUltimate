@@ -17,7 +17,7 @@ const records=[
   ["daylight","Darkest in the archive"],
 ];
 const $=id=>document.getElementById(id);
-const ui=Object.fromEntries(["records","metric","year","day","chart","chartTip","hoverDate","hoverValue","chartTitle","coverage","chartKey","daylightKey","detail","pickedDate","pickedValue","pickedContext","sort","metricHead","rows","prev","next","pageStatus","zoomIn","zoomOut","zoomReset","zoomRange"].map(id=>[id,$(id)]));
+const ui=Object.fromEntries(["records","metric","year","day","chart","chartTip","hoverDate","hoverValue","chartTitle","coverage","chartKey","sunriseKey","detail","pickedDate","pickedValue","pickedContext","sort","metricHead","rows","prev","next","pageStatus","zoomIn","zoomOut","zoomReset","zoomRange"].map(id=>[id,$(id)]));
 const defaults={metric:"firstPull",year:"",day:""};
 const clearButtons=[...document.querySelectorAll(".clear-filter")];
 const dayNames={1:"Monday",3:"Wednesday",4:"Thursday",5:"Friday"};
@@ -190,11 +190,13 @@ function paintTable(){
   ui.prev.disabled=page===0;ui.next.disabled=(page+1)*pageSize>=sorted.length;
   ui.pageStatus.textContent=rows.length?(page*pageSize+1).toLocaleString()+"–"+(page*pageSize+rows.length).toLocaleString()+" of "+sorted.length.toLocaleString():"0 games";
 }
-function drawDaylightBand(t0,t1,px,x0,x1,y0,y1,col){
-  const y = minutes => y1 - (minutes / 60) * (y1 - y0);
+function drawSunriseBand(t0,t1,px,x0,x1,y0,y1,col){
+  const earliest = 5 * 60 + 30;
+  const latest = 8 * 60;
+  const y = minutes => y0 + (minutes - earliest) / (latest - earliest) * (y1 - y0);
   ctx.save();
   ctx.beginPath();ctx.rect(x0,y0,x1-x0,y1-y0);ctx.clip();
-  ctx.strokeStyle=col("--daylight");ctx.fillStyle=col("--daylight-fill");
+  ctx.strokeStyle=col("--sunrise");ctx.fillStyle=col("--sunrise-fill");
   let segment=[];
   function paintSegment(){
     if(!segment.length)return;
@@ -211,19 +213,21 @@ function drawDaylightBand(t0,t1,px,x0,x1,y0,y1,col){
   }
   for(const game of chron){
     if(game.t<t0-8*DAY||game.t>t1+8*DAY)continue;
-    const minutes = game.v[metrics.daylight.index];
-    if(minutes == null){
+    const sunrise = game.v[10];
+    if(!sunrise){
       paintSegment();
       continue;
     }
     if(segment.length&&game.t-segment.at(-1).t>8*DAY)paintSegment();
-    segment.push({t:game.t,x:px(game.t),y:y(minutes)});
+    const [hour, minute, second = 0] = sunrise.split(":").map(Number);
+    segment.push({t:game.t,x:px(game.t),y:y(hour * 60 + minute + second / 60)});
   }
   paintSegment();
   ctx.restore();
-  ctx.fillStyle=col("--daylight");ctx.textAlign="left";
-  for(const minutes of [0,15,30,45,60]){
-    ctx.fillText(String(minutes),x1+7,y(minutes));
+  ctx.fillStyle=col("--sunrise");ctx.textAlign="left";
+  for(let minutes = earliest; minutes <= latest; minutes += 30){
+    const clock = Math.floor(minutes / 60) + ":" + String(minutes % 60).padStart(2, "0");
+    ctx.fillText(clock,x1+7,y(minutes));
   }
 }
 
@@ -239,8 +243,8 @@ function draw(){
   ui.chartKey.hidden=!firstPull||!chron.length;
   if(!chron.length){const [t0,t1]=visibleDomain();zoomControls(t0,t1);visibleChron=[];ctx.fillStyle=col("--dim");ctx.font="14px system-ui";ctx.fillText("No data for these filters.",14,30);return;}
   const [t0,t1]=visibleDomain();zoomControls(t0,t1);
-  const showDaylight=firstPull&&t1-t0<=5*365.25*DAY;
-  ui.daylightKey.style.visibility=showDaylight?"visible":"hidden";
+  const showSunrise=firstPull&&t1-t0<=5*365.25*DAY;
+  ui.sunriseKey.style.visibility=showSunrise?"visible":"hidden";
   const m=metrics[ui.metric.value], x0=54,x1=w-(firstPull?45:13),y0=16,y1=h-29;
   visibleChron=chron.filter(g=>g.t>=t0&&g.t<=t1);
   // Keep the vertical scale steady while moving through dates. Re-scaling it on
@@ -260,11 +264,11 @@ function draw(){
     ctx.fillStyle=col("--dim");
   }
   for(let v=lo;v<=hi;v+=step){const y=py(v);ctx.beginPath();ctx.moveTo(x0,y);ctx.lineTo(x1,y);ctx.stroke();ctx.textAlign="right";ctx.fillText(String(v),x0-8,y);}
-  if(showDaylight)drawDaylightBand(t0,t1,px,x0,x1,y0,y1,col);
+  if(showSunrise)drawSunriseBand(t0,t1,px,x0,x1,y0,y1,col);
   ctx.fillStyle=col("--dim");
   for(const [t,label] of ticks(t0,t1,w)){const x=px(t);ctx.textAlign=x>x1-20?"right":x<x0+20?"left":"center";ctx.fillText(label,x,y1+15);}
   const radius=chron.length>1000?1.7:chron.length>270?2.25:3.0;
-  ctx.fillStyle=col(daylightOnly ? "--daylight" : "--dot");ctx.globalAlpha=chron.length>1000?.39:.59;ctx.beginPath();
+  ctx.fillStyle=col(daylightOnly ? "--sunrise" : "--dot");ctx.globalAlpha=chron.length>1000?.39:.59;ctx.beginPath();
   for(const g of visibleChron){const x=px(g.t),y=py(g.v[m.index]);points.push({x,y,g});ctx.moveTo(x+radius,y);ctx.arc(x,y,radius,0,Math.PI*2);}
   ctx.fill();ctx.globalAlpha=1;
   const preview=points.find(p=>p.g===hovered);

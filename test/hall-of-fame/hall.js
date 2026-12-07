@@ -10,11 +10,11 @@ const metrics={
   sun:{label:"Solar irradiance",index:7,unit:" W/m²",digits:0,sort:"high",description:"Average sunlight power reaching each square meter from 7 to 8 a.m. (modeled)"},
 };
 const records=[
-  ["cold","Coldest in the archive"],
-  ["heat","Hottest in the archive"],
-  ["wind","Windiest in the archive"],
-  ["gust","Biggest gust in the archive"],
-  ["daylight","Darkest in the archive"],
+  ["cold","Coldest game"],
+  ["heat","Hottest game"],
+  ["wind","Windiest game"],
+  ["gust","Gustiest game"],
+  ["daylight","Darkest game"],
 ];
 const $=id=>document.getElementById(id);
 const ui=Object.fromEntries(["records","metric","year","day","chart","chartTip","hoverDate","hoverValue","chartTitle","coverage","chartKey","metricKey","layerKeys","sunriseLabel","sunriseKey","windKey","rainKey","guide","pinMark","hoverMark","detail","pickedDate","pickedValue","pickedContext","sort","metricHead","rows","prev","next","pageStatus","zoomIn","zoomOut","zoomReset","zoomRange"].map(id=>[id,$(id)]));

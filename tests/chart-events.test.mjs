@@ -233,8 +233,8 @@ test("sunrise band uses Pacific clock time even when two games have full dayligh
     return JSON.stringify({ ticks, points });
   })()`);
   assert.deepEqual(JSON.parse(plotted), {
-    ticks: [["5:30", 130], ["6:00", 106], ["6:30", 82], ["7:00", 58], ["7:30", 34], ["8:00", 10]],
-    points: [[0, 106], [1, 70], [2, 34], [2, 10], [0, 10]],
+    ticks: [["5:30", 10], ["6:00", 34], ["6:30", 58], ["7:00", 82], ["7:30", 106], ["8:00", 130]],
+    points: [[0, 34], [1, 70], [2, 106], [2, 130], [0, 130]],
   });
 });
 

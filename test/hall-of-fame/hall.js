@@ -195,7 +195,7 @@ function paintTable(){
 function drawSunriseBand(t0,t1,px,x0,x1,y0,y1,col){
   const earliest = 5 * 60 + 30;
   const latest = 8 * 60;
-  const y = minutes => y0 + (latest - minutes) / (latest - earliest) * (y1 - y0);
+  const y = minutes => y0 + (minutes - earliest) / (latest - earliest) * (y1 - y0);
   ctx.save();
   ctx.beginPath();ctx.rect(x0,y0,x1-x0,y1-y0);ctx.clip();
   ctx.strokeStyle=col("--sunrise");ctx.fillStyle=col("--sunrise-fill");
@@ -208,9 +208,9 @@ function drawSunriseBand(t0,t1,px,x0,x1,y0,y1,col){
     if(segment.length===1)ctx.lineTo(segment[0].x+1,segment[0].y);
     ctx.stroke();
     const first=segment[0], last=segment.at(-1);
-    // Shade from sunrise through the top of the clock scale (8 a.m.).
-    ctx.lineTo(Math.max(first.x+1,last.x),y0);
-    ctx.lineTo(first.x,y0);
+    // Shade from sunrise to the end of the game at 8 a.m.
+    ctx.lineTo(Math.max(first.x+1,last.x),y1);
+    ctx.lineTo(first.x,y1);
     ctx.closePath();ctx.fill();
     segment=[];
   }

@@ -47,6 +47,10 @@ select,.control{min-height:44px;background:var(--bg);border:1px solid var(--edge
 #chart.zoomed{cursor:grab}
 #chart.dragging{cursor:grabbing}
 .chart-wrap{position:relative}
+:root{--sunrise:#695293;--sunrise-bed:#7954aa1c}
+@media(prefers-color-scheme:dark){:root{--sunrise:#c5abea;--sunrise-bed:#b48be525}}
+.sunrise-key{color:var(--sunrise);font-size:.8rem}
+.sunrise-key::before{content:"";display:inline-block;width:1em;margin-inline-end:.35em;border-top:2px solid currentColor;vertical-align:middle}
 .chart-tip{position:absolute;z-index:2;display:grid;gap:.12rem;width:max-content;max-width:calc(100% - 16px);padding:.6rem .75rem;border:1px solid var(--accent);border-radius:.35rem;background:var(--sheet);color:var(--in);box-shadow:0 3px 14px #0002;pointer-events:none;font-size:.84rem;line-height:1.35}
 .chart-tip[hidden]{display:none}
 .chart-tip strong{font-size:.88rem}
@@ -90,6 +94,7 @@ details p{margin-top:.55rem;max-width:85ch}
 </div>
 <p id="chartTitle" class="chart-title"></p>
 <p id="coverage" class="status"></p>
+<p id="sunriseKey" class="sunrise-key" hidden>Sunrise · Pacific time, right axis</p>
 <div class="zoom-tools" aria-label="Chart zoom">
 <button id="zoomIn" type="button" aria-label="Zoom in on chart">+</button>
 <button id="zoomOut" type="button" aria-label="Zoom out on chart" disabled>−</button>
@@ -114,6 +119,6 @@ details p{margin-top:.55rem;max-width:85ch}
 </details>
 <noscript><p>Turn on JavaScript to browse the archive.</p></noscript>
 </main>
-<script src="./hall.js?v=archive2000" defer></script>
+<script src="./hall.js?v=firstpull" defer></script>
 </body></html>
 

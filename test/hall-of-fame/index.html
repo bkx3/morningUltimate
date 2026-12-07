@@ -47,10 +47,14 @@ select,.control{min-height:44px;background:var(--bg);border:1px solid var(--edge
 #chart.zoomed{cursor:grab}
 #chart.dragging{cursor:grabbing}
 .chart-wrap{position:relative}
-:root{--sunrise:#695293;--sunrise-bed:#7954aa1c}
-@media(prefers-color-scheme:dark){:root{--sunrise:#c5abea;--sunrise-bed:#b48be525}}
-.sunrise-key{color:var(--sunrise);font-size:.8rem}
-.sunrise-key::before{content:"";display:inline-block;width:1em;margin-inline-end:.35em;border-top:2px solid currentColor;vertical-align:middle}
+:root{--sunrise:#965806;--sunrise-bed:#ffb42e33}
+@media(prefers-color-scheme:dark){:root{--sunrise:#ffc05a;--sunrise-bed:#ffb42e29}}
+.chart-key{display:flex;justify-content:space-between;align-items:center;gap:.25rem 1rem;flex-wrap:wrap;margin:.5rem 0 .1rem;color:var(--dim);font-size:.8rem}
+.chart-key[hidden]{display:none}
+.chart-key span{display:inline-flex;align-items:center;gap:.4em}
+.chart-key span::before{content:"";flex:none}
+.temperature-key::before{width:.6em;height:.6em;border-radius:50%;background:var(--dot)}
+.sunrise-key::before{width:1.3em;height:.65em;border-top:2px solid var(--sunrise);background:var(--sunrise-bed)}
 .chart-tip{position:absolute;z-index:2;display:grid;gap:.12rem;width:max-content;max-width:calc(100% - 16px);padding:.6rem .75rem;border:1px solid var(--accent);border-radius:.35rem;background:var(--sheet);color:var(--in);box-shadow:0 3px 14px #0002;pointer-events:none;font-size:.84rem;line-height:1.35}
 .chart-tip[hidden]{display:none}
 .chart-tip strong{font-size:.88rem}
@@ -94,12 +98,15 @@ details p{margin-top:.55rem;max-width:85ch}
 </div>
 <p id="chartTitle" class="chart-title"></p>
 <p id="coverage" class="status"></p>
-<p id="sunriseKey" class="sunrise-key" hidden>Sunrise · Pacific time, right axis</p>
 <div class="zoom-tools" aria-label="Chart zoom">
 <button id="zoomIn" type="button" aria-label="Zoom in on chart">+</button>
 <button id="zoomOut" type="button" aria-label="Zoom out on chart" disabled>−</button>
 <button id="zoomReset" type="button" hidden>Full range</button>
 <output id="zoomRange" aria-label="Dates shown in chart"></output>
+</div>
+<div id="chartKey" class="chart-key" hidden>
+  <span class="temperature-key">First-pull temperature (°F)</span>
+  <span id="sunriseKey" class="sunrise-key">Sunrise (Pacific time)</span>
 </div>
 <div class="chart-wrap">
 <canvas id="chart" tabindex="0" aria-label="Archive weather scatter plot" aria-describedby="chartHelp chartTip">Chart unavailable. The sortable table below has the same data.</canvas>
@@ -120,6 +127,6 @@ details p{margin-top:.55rem;max-width:85ch}
 </details>
 <noscript><p>Turn on JavaScript to browse the archive.</p></noscript>
 </main>
-<script src="./hall.js?v=june1999" defer></script>
+<script src="./hall.js?v=sunrise-key" defer></script>
 </body></html>
 

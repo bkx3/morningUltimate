@@ -17,7 +17,7 @@ const records=[
   ["daylight","Darkest in the archive"],
 ];
 const $=id=>document.getElementById(id);
-const ui=Object.fromEntries(["records","metric","year","day","chart","chartTip","hoverDate","hoverValue","chartTitle","coverage","sunriseKey","detail","pickedDate","pickedValue","pickedContext","sort","metricHead","rows","prev","next","pageStatus","zoomIn","zoomOut","zoomReset","zoomRange"].map(id=>[id,$(id)]));
+const ui=Object.fromEntries(["records","metric","year","day","chart","chartTip","hoverDate","hoverValue","chartTitle","coverage","chartKey","sunriseKey","detail","pickedDate","pickedValue","pickedContext","sort","metricHead","rows","prev","next","pageStatus","zoomIn","zoomOut","zoomReset","zoomRange"].map(id=>[id,$(id)]));
 const defaults={metric:"firstPull",year:"",day:""};
 const clearButtons=[...document.querySelectorAll(".clear-filter")];
 const dayNames={1:"Monday",3:"Wednesday",4:"Thursday",5:"Friday"};
@@ -233,12 +233,11 @@ function draw(){
   ctx.setTransform(dpr,0,0,dpr,0,0);
   ctx.clearRect(0,0,w,h);points=[];chartGeometry=null;
   const cs=getComputedStyle(document.documentElement), col=k=>cs.getPropertyValue(k).trim();
-  ui.sunriseKey.hidden=true;
+  const firstPull=ui.metric.value==="firstPull";
+  ui.chartKey.hidden=!firstPull||!chron.length;
   if(!chron.length){const [t0,t1]=visibleDomain();zoomControls(t0,t1);visibleChron=[];ctx.fillStyle=col("--dim");ctx.font="14px system-ui";ctx.fillText("No data for these filters.",14,30);return;}
   const [t0,t1]=visibleDomain();zoomControls(t0,t1);
-  const firstPull=ui.metric.value==="firstPull";
   const showSunrise=firstPull&&t1-t0<=5*365.25*DAY;
-  ui.sunriseKey.hidden=!firstPull;
   ui.sunriseKey.style.visibility=showSunrise?"visible":"hidden";
   const m=metrics[ui.metric.value], x0=54,x1=w-(firstPull?45:13),y0=16,y1=h-29;
   visibleChron=chron.filter(g=>g.t>=t0&&g.t<=t1);

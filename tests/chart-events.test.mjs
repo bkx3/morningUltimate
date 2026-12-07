@@ -193,7 +193,9 @@ test("hover stays hidden for touch and during drag or native pinch", () => {
 test("first-pull view plots the 7 a.m. reading and only shades sunrise at closer ranges", () => {
   const h = harness();
   h.run('ui.metric.value="firstPull"; ui.year.value="2026"; filter()');
+  const legend = h.elements.get("chartKey");
   const key = h.elements.get("sunriseKey");
+  assert.equal(legend.hidden, false);
   assert.equal(key.style.visibility, "visible");
   const point = h.run("points.at(-1)");
   h.chart.dispatch("pointermove", {
@@ -201,7 +203,10 @@ test("first-pull view plots the 7 a.m. reading and only shades sunrise at closer
   });
   assert.match(h.elements.get("hoverValue").textContent, /^7 a\.m\. 47\.2°F · 8 a\.m\. 48\.2°F/);
   h.run('ui.year.value=""; filter()');
+  assert.equal(legend.hidden, false, "Temperature dots still need their key at full range");
   assert.equal(key.style.visibility, "hidden");
   h.run("zoomBy(.15)");h.flush();
   assert.equal(key.style.visibility, "visible");
+  h.run('ui.metric.value="wind"; filter()');
+  assert.equal(legend.hidden, true, "The first-pull legend only describes the temperature chart");
 });

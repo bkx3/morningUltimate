@@ -6,9 +6,9 @@
     "latitude": 37.4229218,
     "longitude": -122.1435578
   },
-  "sourceRowCount": 3913,
-  "siteRowCount": 3844,
-  "matchingSharedRows": 3840,
+  "sourceRowCount": 4150,
+  "siteRowCount": 4081,
+  "matchingSharedRows": 4077,
   "covidSlotsExcluded": 71,
   "individualCancellationsExcluded": 2,
   "thanksgivingExtrasAdded": 4,
@@ -16,7 +16,7 @@
   "sqliteIntegrityCheck": "ok",
   "sourceFiles": [
     {
-      "path": "scripts/archive/build.py",
+      "path": "scripts/archive/build_original.py",
       "sha256": "d9a8841b3b0adba8e8741584cdd3e2992f760b002e340faa636919422c204a09"
     },
     {
@@ -30,6 +30,22 @@
     {
       "path": "data/archive/source-summary.json",
       "sha256": "bbac4a48fc26afa902c37e11a1f6a1a819bf19d423bd2aa23ccb2506c03cbc3a"
+    },
+    {
+      "path": "data/archive/weather-backfill-2000-2001.csv",
+      "sha256": "429ebc31f6753d4190863230dc54c8ffca68c20742642ef5777fa0e567a61a8d"
+    },
+    {
+      "path": "data/archive/backfill-provenance.json",
+      "sha256": "03e4244bf479ad2df4fc5b7e2e9d89a387b07688cb199eb7e0c5aeba45888b41"
     }
-  ]
+  ],
+  "originalSnapshotRowCount": 3913,
+  "matchingOriginalRows": 3840,
+  "weatherSources": [
+    "data/archive/weather-baseline.csv",
+    "data/archive/weather-backfill-2000-2001.csv"
+  ],
+  "provisionalStartDate": "2000-06-01",
+  "backfillProvenance": "data/archive/backfill-provenance.json"
 }

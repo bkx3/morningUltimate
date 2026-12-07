@@ -117,5 +117,8 @@
       "occasion": "Thanksgiving",
       "reason": "Outside the 7\u20138 a.m. comparison"
     }
-  ]
+  ],
+  "startDate": "2000-06-01",
+  "startDateStatus": "provisional",
+  "startDateNote": "June 2000 is an approximate coverage boundary requested by Brian; the official first-game date is unconfirmed."
 }

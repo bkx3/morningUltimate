@@ -16,6 +16,14 @@ def number(value):
     return float(value) if value else None
 
 
+def source_rows(sources):
+    if isinstance(sources, Path):
+        sources = [sources]
+    for source in sources:
+        with source.open(newline='') as handle:
+            yield from csv.DictReader(handle)
+
+
 def site_row(row):
     era = [number(row['era5_temp_7_f']), number(row['era5_temp_8_f'])]
     fallback = [number(row['ifs_fallback_temp_7_f']), number(row['ifs_fallback_temp_8_f'])]
@@ -39,26 +47,26 @@ def export(source, exceptions):
     cancelled = {item['date'] for item in exceptions['cancellations']}
     outside = {item['date'] for item in exceptions['outOfWindow']}
     seen, games = set(), {}
-    with source.open(newline='') as handle:
-        for row in csv.DictReader(handle):
-            date = row['game_date']
-            if date in seen:
-                raise ValueError(f'Duplicate source date: {date}')
-            seen.add(date)
-            start = datetime.fromisoformat(row['start_utc'])
-            end = datetime.fromisoformat(row['end_utc'])
-            if start.tzinfo is None or end.tzinfo is None:
-                raise ValueError(f'Missing UTC offset: {date}')
-            start, end = start.astimezone(zone), end.astimezone(zone)
-            if (start.date().isoformat() != date or end.date() != start.date()
-                    or start.strftime('%H:%M:%S') != exceptions['start'] + ':00'
-                    or end.strftime('%H:%M:%S') != exceptions['end'] + ':00'):
-                raise ValueError(f'Unexpected game window: {date}')
-            if start.isoweekday() not in exceptions['weekdays']:
-                raise ValueError(f'Non-regular date needs an explicit exception: {date}')
-            paused = any(p['start'] <= date <= p['end'] for p in exceptions['pauses'])
-            if not paused and date not in cancelled and date not in outside:
-                games[date] = site_row(row)
+    for row in source_rows(source):
+        date = row['game_date']
+        if date in seen:
+            raise ValueError(f'Duplicate source date: {date}')
+        seen.add(date)
+        start = datetime.fromisoformat(row['start_utc'])
+        end = datetime.fromisoformat(row['end_utc'])
+        if start.tzinfo is None or end.tzinfo is None:
+            raise ValueError(f'Missing UTC offset: {date}')
+        start, end = start.astimezone(zone), end.astimezone(zone)
+        if (start.date().isoformat() != date or end.date() != start.date()
+                or start.strftime('%H:%M:%S') != exceptions['start'] + ':00'
+                or end.strftime('%H:%M:%S') != exceptions['end'] + ':00'):
+            raise ValueError(f'Unexpected game window: {date}')
+        if start.isoweekday() not in exceptions['weekdays']:
+            raise ValueError(f'Non-regular date needs an explicit exception: {date}')
+        paused = any(p['start'] <= date <= p['end'] for p in exceptions['pauses'])
+        if (not paused and date not in cancelled and date not in outside
+                and date >= exceptions.get('startDate', '0001-01-01')):
+            games[date] = site_row(row)
     for extra in exceptions['extraGames']:
         date = extra['date']
         if extra['start'] != exceptions['start'] or extra['end'] != exceptions['end']:
@@ -75,13 +83,17 @@ def export(source, exceptions):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--source', type=Path, default=DATA / 'weather-baseline.csv')
+    parser.add_argument('--source', type=Path, action='append', help='Source CSV; repeat for multiple snapshots')
     parser.add_argument('--exceptions', type=Path, default=DATA / 'schedule-exceptions.json')
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument('--check', action='store_true', help='Compare values with the deployed JSON (default)')
     mode.add_argument('--output', type=Path, help='Write a candidate to a new file for review')
     args = parser.parse_args()
-    rows = export(args.source, json.loads(args.exceptions.read_text()))
+    sources = args.source
+    if sources is None:
+        provenance = json.loads((DATA / 'provenance.json').read_text())
+        sources = [ROOT / path for path in provenance['weatherSources']]
+    rows = export(sources, json.loads(args.exceptions.read_text()))
     if args.output:
         if args.output.resolve() == SITE.resolve():
             parser.error('Write a separate candidate, review its diff, then promote it explicitly.')

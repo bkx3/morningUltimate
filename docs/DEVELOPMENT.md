@@ -15,6 +15,9 @@ production bundle. GitHub Pages serves committed files from `main`.
 | `scripts/archive/` | Recovered original builder, source notes and offline site exporter |
 | `data/archive/` | Weather source snapshot, original summary, provenance and schedule exceptions |
 
+The current archive starts provisionally in June 2000. See `docs/ARCHIVE.md` for
+the historical download/build commands and the distinction from an official start date.
+
 Start with `git status --short --branch`; preserve uncommitted work. On clean main,
 run `git fetch origin` and `git pull --ff-only`, then create a working branch.
 Do not reset, discard or stash someone else's work to pull.

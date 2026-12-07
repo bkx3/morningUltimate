@@ -359,7 +359,7 @@ window.addEventListener("gestureend",e=>{
   e.preventDefault();safariGesture=null;lastSafariGesture=performance.now();ignoreClickUntil=Date.now()+500;
 },{capture:true,passive:false});
 async function start(){
-  const response=await fetch("./games.json?v=gesture2");
+  const response=await fetch("./games.json?v=june2000");
   if(!response.ok)throw new Error("Archive unavailable");
   const all=await response.json();
   games=all.map(v=>{const t=Date.parse(v[0]+"T00:00:00Z");return {v,iso:v[0],t,day:new Date(t).getUTCDay()};});

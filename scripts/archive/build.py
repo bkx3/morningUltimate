@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Build one row per completed Mon/Wed/Fri game, using ERA5 and KPAO bulk files."""
-import csv, json, sqlite3, sys, statistics
+import argparse, csv, json, sqlite3, statistics
 from datetime import datetime, date, timedelta, timezone, time
 from pathlib import Path
 from collections import defaultdict
@@ -13,8 +13,14 @@ START, END=date(2001,12,7),date(2026,12,6)
 D=timedelta(days=1)
 MIDHOUR=timedelta(minutes=30)
 H=timedelta(hours=1)
-raw=Path(sys.argv[1]); out=Path(sys.argv[2])
-if len(sys.argv)>3: END=date.fromisoformat(sys.argv[3])
+parser=argparse.ArgumentParser(description=__doc__)
+parser.add_argument('raw',type=Path)
+parser.add_argument('output',type=Path)
+parser.add_argument('end',nargs='?',type=date.fromisoformat,default=END)
+parser.add_argument('--start',type=date.fromisoformat,default=START)
+args=parser.parse_args()
+raw,out,START,END=args.raw,args.output,args.start,args.end
+if START>END: parser.error('Start date must not follow end date')
 def solar(t):
     j=t.timestamp()/86400+2440587.5
     c=(j-2451545)/36525
@@ -97,7 +103,7 @@ while d<=END:
     d+=D
 assert len(rows)==len({r['game_date'] for r in rows})
 assert all(0<=r['daylight_minutes_7_to_8']<=60 for r in rows)
-assert set(r['start_utc'][11:16] for r in rows)=={'14:00','15:00'}
+assert set(r['start_utc'][11:16] for r in rows)<={'14:00','15:00'}
 cols=list(rows[0])
 out.mkdir(parents=True,exist_ok=True)
 with (out/'game_weather.csv').open('w',newline='') as f:

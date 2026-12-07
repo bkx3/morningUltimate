@@ -1,0 +1,84 @@
+{
+  "purpose": "Extend the assumed 7\u20138 a.m. M/W/F archive to a provisional June 2000 start",
+  "gameCoverage": {
+    "first": "2000-06-02",
+    "last": "2001-12-05",
+    "count": 237
+  },
+  "weatherSource": "Open-Meteo historical archive, ERA5",
+  "requests": [
+    {
+      "url": "https://archive-api.open-meteo.com/v1/archive?latitude=37.4229218&longitude=-122.1435578&start_date=2000-06-01&end_date=2000-12-31&hourly=temperature_2m%2Cwind_speed_10m%2Cprecipitation%2Cshortwave_radiation%2Cwind_gusts_10m&models=era5&temperature_unit=fahrenheit&wind_speed_unit=mph&timezone=UTC",
+      "parameters": {
+        "latitude": 37.4229218,
+        "longitude": -122.1435578,
+        "start_date": "2000-06-01",
+        "end_date": "2000-12-31",
+        "hourly": "temperature_2m,wind_speed_10m,precipitation,shortwave_radiation,wind_gusts_10m",
+        "models": "era5",
+        "temperature_unit": "fahrenheit",
+        "wind_speed_unit": "mph",
+        "timezone": "UTC"
+      },
+      "retrievedAt": "2026-12-07T19:48:15.069143+00:00",
+      "sha256": "7c2e2c36a4ea7459fc1222710ca653aff1c52f7f42395b0c8db016700b992044",
+      "sourceMetadata": {
+        "latitude": 37.5,
+        "longitude": -122.25,
+        "generationtime_ms": 0.2554655075073242,
+        "utc_offset_seconds": 0,
+        "timezone": "GMT",
+        "timezone_abbreviation": "GMT",
+        "elevation": 11.0,
+        "hourly_units": {
+          "time": "iso8601",
+          "temperature_2m": "\u00b0F",
+          "wind_speed_10m": "mp/h",
+          "precipitation": "mm",
+          "shortwave_radiation": "W/m\u00b2",
+          "wind_gusts_10m": "mp/h"
+        }
+      },
+      "hours": 5136
+    },
+    {
+      "url": "https://archive-api.open-meteo.com/v1/archive?latitude=37.4229218&longitude=-122.1435578&start_date=2001-01-01&end_date=2001-12-07&hourly=temperature_2m%2Cwind_speed_10m%2Cprecipitation%2Cshortwave_radiation%2Cwind_gusts_10m&models=era5&temperature_unit=fahrenheit&wind_speed_unit=mph&timezone=UTC",
+      "parameters": {
+        "latitude": 37.4229218,
+        "longitude": -122.1435578,
+        "start_date": "2001-01-01",
+        "end_date": "2001-12-07",
+        "hourly": "temperature_2m,wind_speed_10m,precipitation,shortwave_radiation,wind_gusts_10m",
+        "models": "era5",
+        "temperature_unit": "fahrenheit",
+        "wind_speed_unit": "mph",
+        "timezone": "UTC"
+      },
+      "retrievedAt": "2026-12-07T19:48:19.796429+00:00",
+      "sha256": "09a82fb5b5627689d7097deefa71cdf894c6c46a449347e25e866d2c99da108c",
+      "sourceMetadata": {
+        "latitude": 37.5,
+        "longitude": -122.25,
+        "generationtime_ms": 0.3762245178222656,
+        "utc_offset_seconds": 0,
+        "timezone": "GMT",
+        "timezone_abbreviation": "GMT",
+        "elevation": 11.0,
+        "hourly_units": {
+          "time": "iso8601",
+          "temperature_2m": "\u00b0F",
+          "wind_speed_10m": "mp/h",
+          "precipitation": "mm",
+          "shortwave_radiation": "W/m\u00b2",
+          "wind_gusts_10m": "mp/h"
+        }
+      },
+      "hours": 8184
+    }
+  ],
+  "airportObservations": "Not fetched for this extension; airport fields remain missing, not zero.",
+  "validation": {
+    "calibrationDate": "2001-12-07",
+    "calibration": "All non-airport source fields match the previously archived boundary row exactly."
+  }
+}

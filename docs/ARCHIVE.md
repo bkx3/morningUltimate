@@ -2,7 +2,10 @@
 
 ## Baseline and evidence
 
-The current JSON contains 3,844 dates, December 7, 2001 through December 4, 2026.
+The current JSON contains 4,081 dates, June 2, 2000 through December 4, 2026.
+June 2000 is a provisional coverage boundary requested by Brian; the official
+first-game date is still unconfirmed. `startDate` is June 1, so the first included
+M/W/F morning is Friday, June 2. This is not a claim that the group began that day.
 Baseline: Monday/Wednesday/Friday, 7–8 a.m. in `America/Los_Angeles`, assumed played
 unless there is evidence otherwise. These are not all independently confirmed
 games. Use Pacific civil time, including daylight saving; never a fixed UTC offset.
@@ -47,8 +50,8 @@ values, not private source messages.
 
 The model flag appears on Dec 2 and Dec 4, 2026. Those rows remain in the explorer
 but are excluded from all-time modeled weather record cards. Daylight is calculated
-independently and may still use those dates. Recover the exact retrieval and
-sunrise implementation before regenerating values.
+independently and may still use those dates. The recovered implementation and
+retrieval parameters are preserved below.
 
 ## Sources and comparisons
 
@@ -63,6 +66,8 @@ uses reports timestamped in [07:00, 08:00) Pacific, converts knots to mph and ke
 missing/unreported readings blank. The snapshot has temperature observations for
 3,305 of its 3,913 baseline dates; these coverage counts include dates later excluded
 from the site. Airport values are not included in the site's modeled record rankings.
+Airport reports were not fetched for the June 2000–December 2001 extension;
+the new source rows retain missing airport values rather than filling with zeros.
 
 Daylight uses the [standard sunrise convention](https://gmd-prod.cmdl.noaa.gov/grad/solcalc/calcdetails.html)
 at Mayfield. Count only minutes after sunrise inside 7–8 a.m.: sunrise at 7:20
@@ -78,7 +83,7 @@ contain the calculation engine.
 ## Recovered pipeline
 
 The original package was recovered on December 7, 2026. Its `build.py` is preserved
-byte for byte at `scripts/archive/build.py`; its documentation is preserved at
+byte for byte at `scripts/archive/build_original.py`; its documentation is preserved at
 `scripts/archive/SOURCE_README.md`. `data/archive/weather-baseline.csv` and
 `source-summary.json` retain the original weather-only snapshot. Source-file hashes
 and the reconciliation are recorded in `data/archive/provenance.json`.
@@ -86,9 +91,15 @@ and the reconciliation are recorded in `data/archive/provenance.json`.
 The source has 3,913 regular M/W/F dates, all labeled assumed played. It predates
 the COVID/cancellation/holiday corrections. All 3,840 dates shared with the site
 match every exported value, including sunrise and IFS fallback. To reach the site's
-3,844 dates, remove 71 COVID slots and two cancellations, then add four Thanksgiving
+original 3,844 dates, remove 71 COVID slots and two cancellations, then add four Thanksgiving
 extras. The source summary's counts/rankings describe the unfiltered baseline,
 so it must not replace the site's corrected records.
+
+The June 2000 extension adds 237 regular mornings through December 5, 2001, using
+`data/archive/weather-backfill-2000-2001.csv`. The two source CSVs total 4,150
+regular slots; applying the same exclusions and extras produces 4,081 site dates.
+All original 3,844 site rows remain unchanged. The extended modeled heat record is
+81.7°F on June 14, 2000; the other record cards retain their previous dates/values.
 
 `data/archive/schedule-exceptions.json` records those exclusions, special-game
 times, play/announcement status and the excluded 8 a.m. Thanksgiving game. The
@@ -108,10 +119,11 @@ python3 scripts/archive/export_site.py --output /tmp/morning-ultimate-games.json
 ```
 
 The exporter refuses to overwrite the deployed file or an existing candidate.
-It validates Pacific start/end times, rejects duplicate dates, applies exclusions
-and supplemental games, and keeps ERA5/IFS fields distinct. Current `games.json`
-remains byte for byte unchanged; numeric equality of a candidate does not require
-identical JSON whitespace or integer/decimal formatting.
+It reads the source list from `provenance.json`, validates Pacific start/end times,
+rejects duplicate dates across sources, applies the provisional coverage boundary,
+exclusions and supplemental games, and keeps ERA5/IFS fields distinct. Numeric
+equality of a candidate does not require identical JSON whitespace or integer/decimal
+formatting. Pass `--source` repeatedly to compare a different set of input snapshots.
 
 To refresh from raw weather instead, follow `scripts/archive/SOURCE_README.md`:
 the original builder reads annual Open-Meteo ERA5 JSON at the coordinate above,
@@ -126,6 +138,38 @@ The original SQLite database passed its integrity check and contains the same
 the CSV is checked in for portability instead of duplicating it as a binary DB.
 No private messages, sender identities, contact information or private attachments
 are included in the checked-in source snapshot.
+
+## Extending an earlier period
+
+`fetch_era5.py` fetches annual UTC hourly responses with all five weather variables,
+validates units and completeness, and writes both builder input layouts plus request
+receipts. `build.py` keeps the recovered calculations and adds `--start` while
+preserving its original positional arguments. Its daylight-saving assertion now
+accepts a period containing only one UTC offset, as well as periods spanning both.
+
+The June backfill used:
+
+```sh
+python3 scripts/archive/fetch_era5.py 2000-06-01 2001-12-07 /tmp/ultimate-raw
+```
+
+Supply `pao.csv` separately for observed airport data. For an explicitly modeled-only
+backfill, an empty CSV with the `station,valid,tmpf,sknt,gust,p01i` header produces
+missing airport observations. Then build the requested date range:
+
+```sh
+python3 scripts/archive/build.py /tmp/ultimate-raw /tmp/ultimate-backfill 2001-12-06 --start 2000-06-01
+```
+
+December 7 was downloaded only to calibrate against the existing boundary row.
+All its non-airport fields, including sunrise, matched the frozen source exactly.
+Requests, UTC offset, units, returned grid point/elevation, timestamps and raw-response
+hashes are recorded in `data/archive/backfill-provenance.json`. Raw responses live
+in the build workspace; the derived source CSV is the durable offline input.
+
+If the official start date is confirmed later, update the boundary and evidence
+status in `schedule-exceptions.json`, export a candidate and review the change.
+The provisional date belongs in methodology/data notes, not a header subtitle.
 
 `node scripts/check.mjs` protects the current count, ordering, exceptions, COVID gap,
 schema and recovered source hashes, then reproduces every site row with the offline

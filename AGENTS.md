@@ -6,6 +6,7 @@
 - Preserve the approved homepage design, regular-weight Hall of Fame filters,
   reserved space for small × controls, and the existing record-first order.
 - Keep the Hall of Fame header to the title alone: no eyebrow, subtitle or introductory paragraph.
+- June 2000 is the provisional archive start, not a confirmed founding date. Preserve that distinction until Brian confirms the official date.
 - Run `node scripts/check.mjs` and `node --test tests/*.test.mjs` for chart changes.
   Event tests cannot validate native Safari gestures. Get Brian's trackpad check
   on the agreed preview before treating the Safari bugs as resolved.

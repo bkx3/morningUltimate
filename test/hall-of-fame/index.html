@@ -43,6 +43,15 @@ select,.control{min-height:44px;background:var(--bg);border:1px solid var(--edge
 .chart-title{margin:1.1rem 0 .25rem;font-size:1.12rem;font-weight:800;text-wrap:balance}
 .helper,.status{color:var(--dim);font-size:.91rem}
 #chart{display:block;width:100%;height:clamp(230px,40vw,365px);touch-action:pan-y;cursor:crosshair}
+#chart.zoomed{cursor:grab}
+#chart.dragging{cursor:grabbing}
+.zoom-tools{display:flex;align-items:center;gap:.4rem;flex-wrap:wrap;margin:.55rem 0 .05rem}
+.zoom-tools button{min-width:44px;min-height:44px;padding:0 .5rem;border:1px solid var(--edge);border-radius:.28rem;background:var(--bg);cursor:pointer}
+.zoom-tools button:disabled{opacity:.45;cursor:default}
+.zoom-tools button[hidden]{display:none}
+.zoom-tools output{font-size:.82rem;color:var(--dim);font-variant-numeric:tabular-nums}
+#explore .pause-key{font-size:.82rem;color:var(--dim);margin:.3rem 0 0}
+.pause-key::before{content:"";display:inline-block;width:.85rem;height:.65rem;background:var(--accentbg);border:1px solid var(--accent);margin-inline-end:.32em;vertical-align:baseline}
 .game-detail{margin:.6rem 0 0;display:grid;grid-template-columns:1fr auto;align-items:center;gap:.2rem .75rem;border-left:4px solid var(--accent);background:var(--accentbg);padding:.7rem .8rem;border-radius:.2rem}
 .game-detail[hidden]{display:none}
 .game-detail strong{font-size:1.07rem}.game-detail .mini{color:var(--dim);font-size:.84rem;grid-column:1/-1}
@@ -66,7 +75,7 @@ details p{margin-top:.55rem;max-width:85ch}
 <nav class="top" aria-label="Staging navigation"><a href="/test/">← Morning Ultimate preview</a><span class="badge">Staging</span></nav>
 <header>
 <h1>Morning Ultimate Hall of Fame</h1>
-<p class="deck">The standouts from 3,913 Monday, Wednesday and Friday games, December 2001 to December 2026. Pick a record, or go looking for your own.</p>
+<p class="deck">The standouts from 25 years of Palo Alto morning Ultimate, December 2001 to December 2026.</p>
 </header>
 <section id="records" class="records" aria-label="All-time records"></section>
 <section id="explore" class="explore" aria-labelledby="explore-title">
@@ -75,12 +84,19 @@ details p{margin-top:.55rem;max-width:85ch}
 <div class="filters" aria-label="Chart filters">
 <div class="filter"><label for="metric">Metric</label><div class="picker"><select id="metric"></select><button class="clear-filter" type="button" data-clear="metric" aria-label="Reset metric" hidden><span aria-hidden="true">×</span></button></div></div>
 <div class="filter"><label for="year">Year</label><div class="picker"><select id="year"><option value="">All years</option></select><button class="clear-filter" type="button" data-clear="year" aria-label="Clear year filter" hidden><span aria-hidden="true">×</span></button></div></div>
-<div class="filter"><label for="day">Day</label><div class="picker"><select id="day"><option value="">All weekdays</option><option value="1">Monday</option><option value="3">Wednesday</option><option value="5">Friday</option></select><button class="clear-filter" type="button" data-clear="day" aria-label="Clear day filter" hidden><span aria-hidden="true">×</span></button></div></div>
+<div class="filter"><label for="day">Day</label><div class="picker"><select id="day"><option value="">All days</option><option value="1">Monday</option><option value="3">Wednesday</option><option value="4">Thursday (extras)</option><option value="5">Friday</option></select><button class="clear-filter" type="button" data-clear="day" aria-label="Clear day filter" hidden><span aria-hidden="true">×</span></button></div></div>
 </div>
 <p id="chartTitle" class="chart-title"></p>
 <p id="coverage" class="status"></p>
+<div class="zoom-tools" aria-label="Chart zoom">
+<button id="zoomIn" type="button" aria-label="Zoom in on chart">+</button>
+<button id="zoomOut" type="button" aria-label="Zoom out on chart" disabled>−</button>
+<button id="zoomReset" type="button" hidden>Full range</button>
+<output id="zoomRange" aria-label="Dates shown in chart"></output>
+</div>
 <canvas id="chart" tabindex="0" aria-label="Game weather scatter plot" aria-describedby="chartHelp">Chart unavailable. The sortable table below has the same data.</canvas>
-<p id="chartHelp" class="helper">Each dot is a game. Click or tap to select. With the chart focused, use ← and → to move by game.</p>
+<p id="chartHelp" class="helper">Pinch or use + and − to zoom. Drag to pan when zoomed in. Tap a game to inspect it.</p>
+<p id="pauseKey" class="pause-key" hidden>COVID pause · Mar 18–Aug 28, 2020</p>
 <div class="game-detail" id="detail" aria-live="polite"><strong id="pickedDate"></strong><strong id="pickedValue"></strong><span class="mini" id="pickedContext"></span></div>
 <div class="list">
 <div class="listhead"><h3>Game log</h3><label>Sort <select id="sort"><option value="recent">Newest first</option><option value="old">Oldest first</option><option value="high">Highest value</option><option value="low">Lowest value</option></select></label></div>
@@ -89,10 +105,11 @@ details p{margin-top:.55rem;max-width:85ch}
 </div>
 </div>
 <details><summary>How these records were made</summary>
-<p>We count each scheduled Monday, Wednesday and Friday from Dec 7, 2001 through Dec 4, 2026 as played, using Mayfield as the weather reference point. Weather comes from <a href="https://open-meteo.com/en/docs/historical-weather-api">Open-Meteo / Copernicus ERA5</a>, not a sensor on the field. Cold and heat are the lower and higher of the 7 and 8 a.m. readings. Sustained wind averages those two readings. The gust is the higher of the two sampled gust values, not a measured peak for the full game. Precipitation and solar radiation cover the hour ending at 8 a.m.</p>
+<p>The archive contains 3,842 mornings. It assumes the regular Mon/Wed/Fri schedule unless the group archive documents a gap or cancellation. It excludes the March 18–August 28, 2020 pause and two confirmed one-off cancellations, and includes confirmed Thanksgiving games in 2024 and 2026. Mayfield is the fixed weather reference point, not a claim that every game took place there. Weather comes from <a href="https://open-meteo.com/en/docs/historical-weather-api">Open-Meteo / Copernicus ERA5</a>, not a sensor on the field. Cold and heat are the lower and higher of the 7 and 8 a.m. readings. Sustained wind averages those two readings. The gust is the higher of the two sampled gust values, not a measured peak for the full game. Precipitation and solar radiation cover the hour ending at 8 a.m.</p>
 <p>The final two dates use ECMWF IFS while ERA5 was unavailable. They’re labeled in the explorer and excluded from modeled weather records for a fair comparison. Daylight is calculated at Mayfield using the <a href="https://gmd-prod.cmdl.noaa.gov/grad/solcalc/calcdetails.html">standard sunrise convention</a>; it counts minutes after sunrise and doesn’t account for clouds, hills or lights. Use solar radiation to explore how much sunlight actually reached the surface in the model. Weather data used under <a href="https://open-meteo.com/en/pricing">CC BY 4.0</a>; filtered and aggregated here.</p>
 </details>
 <noscript><p>Turn on JavaScript to browse the archive.</p></noscript>
 </main>
 <script src="./hall.js" defer></script>
 </body></html>
+

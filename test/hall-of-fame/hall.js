@@ -10,10 +10,10 @@ const metrics={
 };
 const records=[["cold","Coldest"],["heat","Hottest"],["wind","Windiest · sustained"],["gust","Biggest gust"],["daylight","Darkest"]];
 const $=id=>document.getElementById(id);
-const ui=Object.fromEntries(["records","metric","year","day","chart","chartTitle","coverage","detail","pickedDate","pickedValue","pickedContext","sort","metricHead","rows","prev","next","pageStatus"].map(id=>[id,$(id)]));
+const ui=Object.fromEntries(["records","metric","year","day","chart","chartTitle","coverage","detail","pickedDate","pickedValue","pickedContext","sort","metricHead","rows","prev","next","pageStatus","zoomIn","zoomOut","zoomReset","zoomRange","pauseKey"].map(id=>[id,$(id)]));
 const defaults={metric:"cold",year:"",day:""};
 const clearButtons=[...document.querySelectorAll(".clear-filter")];
-const dayNames={1:"Monday",3:"Wednesday",5:"Friday"};
+const dayNames={1:"Monday",3:"Wednesday",4:"Thursday",5:"Friday"};
 const formatFull=new Intl.DateTimeFormat("en-US",{weekday:"long",month:"long",day:"numeric",year:"numeric",timeZone:"UTC"});
 const formatShort=new Intl.DateTimeFormat("en-US",{month:"short",day:"numeric",year:"numeric",timeZone:"UTC"});
 const formatAxis=new Intl.DateTimeFormat("en-US",{month:"short",timeZone:"UTC"});
@@ -21,6 +21,65 @@ const pageSize=10;
 let games=[],shown=[],chron=[],sorted=[],selected=null,selectedIndex=-1,page=0,points=[];
 let ready=false, chartGeometry=null;
 const ctx=ui.chart.getContext("2d");
+const DAY=86400000, pauseStart=Date.UTC(2020,2,18), pauseEnd=Date.UTC(2020,7,31);
+let view=null, activeYear=null, touch=null, drag=null, ignoreClickUntil=0, safariGesture=null;
+const zoomLabel=new Intl.DateTimeFormat("en-US",{month:"short",day:"numeric",year:"numeric",timeZone:"UTC"});
+const tickDate=new Intl.DateTimeFormat("en-US",{month:"short",day:"numeric",timeZone:"UTC"});
+let visibleChron=[];
+function fullDomain(){
+  const y=Number(ui.year.value);
+  return y?[Date.UTC(y,0,1),Date.UTC(y+1,0,1)-1]:[games[0].t,games.at(-1).t];
+}
+function clamp(n,a,b){return Math.min(b,Math.max(a,n));}
+function isZoomed(){return !!view&&view.span<fullDomain()[1]-fullDomain()[0]-DAY/100;}
+function setView(start,span){
+  const [lo,hi]=fullDomain();
+  span=clamp(span,Math.min(14*DAY,hi-lo),hi-lo);
+  view={start:clamp(start,lo,hi-span),span};
+  draw();
+}
+function resetView(){view=null;draw();}
+function frac(clientX){
+  const r=ui.chart.getBoundingClientRect(),g=chartGeometry;
+  return g?clamp((clientX-r.left-g.x0)/(g.x1-g.x0),0,1):.5;
+}
+function visibleDomain(){
+  return view?[view.start,view.start+view.span]:fullDomain();
+}
+function zoomBy(factor,at=.5){
+  if(!ready)return;
+  const [a,b]=visibleDomain(),anchor=a+(b-a)*at;
+  const [lo,hi]=fullDomain();
+  const span=clamp((b-a)*factor,Math.min(14*DAY,hi-lo),hi-lo);
+  setView(anchor-span*at,span);
+}
+function zoomControls(t0,t1){
+  const span=t1-t0;
+  ui.chart.classList.toggle("zoomed",isZoomed());
+  ui.zoomOut.disabled=!isZoomed();
+  ui.zoomReset.hidden=!isZoomed();
+  ui.zoomIn.disabled=span<=14*DAY+.1;
+  ui.zoomRange.textContent=zoomLabel.format(Math.floor(t0/DAY)*DAY)+" to "+zoomLabel.format(Math.floor(t1/DAY)*DAY);
+  ui.pauseKey.hidden=!(t0<pauseEnd&&t1>pauseStart);
+}
+function ticks(t0,t1,w){
+  const span=(t1-t0)/DAY,count=w<500?3:5;
+  if(span<=100){
+    const step=Math.max(1,Math.ceil(span/count));
+    const out=[];for(let t=Math.ceil(t0/DAY)*DAY;t<=t1;t+=step*DAY)out.push([t,tickDate.format(t)]);
+    return out;
+  }
+  const months=span<=760, base=new Date(t0);
+  let step=months?Math.max(1,Math.ceil(span/(30.5*count))):Math.max(1,Math.ceil(span/(365.25*count)));
+  if(!months&&step>=4&&step<=5)step=5;
+  let t=months?Date.UTC(base.getUTCFullYear(),Math.floor(base.getUTCMonth()/step)*step,1):Date.UTC(Math.ceil(base.getUTCFullYear()/step)*step,0,1);
+  const out=[];
+  for(let i=0;i<24&&t<=t1;i++){
+    if(t>=t0)out.push([t,months?formatAxis.format(t)+(span>365?" ’"+String(new Date(t).getUTCFullYear()).slice(-2):""):String(new Date(t).getUTCFullYear())]);
+    const d=new Date(t);t=months?Date.UTC(d.getUTCFullYear(),d.getUTCMonth()+step,1):Date.UTC(d.getUTCFullYear()+step,0,1);
+  }
+  return out;
+}
 function fmt(v,m){return v==null?"Not available":v.toLocaleString("en-US",{maximumFractionDigits:m.digits})+m.unit;}
 function label(v){const x=document.createElement("span");x.textContent=v;return x;}
 function appendOption(select,value,text){const el=document.createElement("option");el.value=value;el.textContent=text;select.append(el);}
@@ -54,6 +113,7 @@ function paintDetail(){
   if(a[8]!=null&&a[9]!=null)parts.push("7 a.m. "+fmt(a[8],metrics.cold)+", 8 a.m. "+fmt(a[9],metrics.heat));
   if(a[5]!=null)parts.push(fmt(a[5],metrics.daylight)+" of daylight");
   if(a[10]){const [h,minute]=a[10].split(":");parts.push("sunrise "+Number(h)+":"+minute+" a.m.");}
+  if(row.day===4)parts.push("Thanksgiving extra game");
   parts.push(a[11]?"ECMWF IFS estimate":"ERA5 weather estimate");
   ui.pickedContext.textContent=parts.join(" · ");
 }
@@ -65,6 +125,7 @@ function updateSelected(row,{sync=true,locate=false}={}){
   if(sync)writeURL();
 }
 function filter(preferred){
+  if(activeYear!==ui.year.value){activeYear=ui.year.value;view=null;}
   const k=ui.metric.value,m=metrics[k];
   for(const b of clearButtons)b.hidden=ui[b.dataset.clear].value===defaults[b.dataset.clear];
   shown=games.filter(g=>(!ui.year.value||g.iso.slice(0,4)===ui.year.value)&&(!ui.day.value||g.day===Number(ui.day.value)));
@@ -106,36 +167,92 @@ function draw(){
   ctx.setTransform(dpr,0,0,dpr,0,0);
   ctx.clearRect(0,0,w,h);points=[];chartGeometry=null;
   const cs=getComputedStyle(document.documentElement), col=k=>cs.getPropertyValue(k).trim();
-  if(!chron.length){ctx.fillStyle=col("--dim");ctx.font="14px system-ui";ctx.fillText("No data for these filters.",14,30);return;}
+  if(!chron.length){const [t0,t1]=visibleDomain();zoomControls(t0,t1);visibleChron=[];ctx.fillStyle=col("--dim");ctx.font="14px system-ui";ctx.fillText("No data for these filters.",14,30);return;}
   const m=metrics[ui.metric.value], x0=54,x1=w-13,y0=16,y1=h-29;
-  const vals=chron.map(g=>g.v[m.index]), a=Math.min(...vals), z=Math.max(...vals), raw=Math.max(1,(z-a)/4);
+  const [t0,t1]=visibleDomain();zoomControls(t0,t1);
+  visibleChron=chron.filter(g=>g.t>=t0&&g.t<=t1);
+  const vals=(visibleChron.length?visibleChron:chron).map(g=>g.v[m.index]), a=Math.min(...vals), z=Math.max(...vals), raw=Math.max(1,(z-a)/4);
   const step=[1,2,5,10,15,20,25,50,100].find(i=>i>=raw)??Math.ceil(raw/100)*100;
   const lo=Math.floor(a/step)*step, hi=Math.max(lo+step,Math.ceil(z/step)*step);
-  const single=Boolean(ui.year.value);
-  const t0=single?Date.UTC(Number(ui.year.value),0,1):games[0].t,t1=single?Date.UTC(Number(ui.year.value)+1,0,1):games.at(-1).t;
   const px=t=>x0+(t-t0)/(t1-t0)*(x1-x0), py=v=>y1-(v-lo)/(hi-lo)*(y1-y0);
   chartGeometry={x0,x1,y0,y1,w,h};
   ctx.font="11px system-ui";ctx.textBaseline="middle";ctx.strokeStyle=col("--edge");ctx.fillStyle=col("--dim");
+  if(t0<pauseEnd&&t1>pauseStart){
+    const l=px(Math.max(t0,pauseStart)), r=px(Math.min(t1,pauseEnd));
+    ctx.fillStyle=col("--accentbg");ctx.fillRect(l,y0,r-l,y1-y0);
+    if(r-l>86){ctx.fillStyle=col("--accent");ctx.textAlign="center";ctx.fillText("COVID pause",(l+r)/2,y0+12);}
+    ctx.fillStyle=col("--dim");
+  }
   for(let v=lo;v<=hi;v+=step){const y=py(v);ctx.beginPath();ctx.moveTo(x0,y);ctx.lineTo(x1,y);ctx.stroke();ctx.textAlign="right";ctx.fillText(String(v),x0-8,y);}
-  const years=single?(w<500?[0,3,6,9]:[0,2,4,6,8,10]).map(month=>Date.UTC(Number(ui.year.value),month,1)):(w<500?[2005,2015,2025]:[2005,2010,2015,2020,2025]).map(y=>Date.UTC(y,0,1));
-  for(const t of years){const x=px(t);ctx.textAlign=x>x1-20?"right":x<x0+20?"left":"center";ctx.fillText(single?formatAxis.format(t):String(new Date(t).getUTCFullYear()),x,y1+15);}
+  for(const [t,label] of ticks(t0,t1,w)){const x=px(t);ctx.textAlign=x>x1-20?"right":x<x0+20?"left":"center";ctx.fillText(label,x,y1+15);}
   const radius=chron.length>1000?1.7:chron.length>270?2.25:3.0;
   ctx.fillStyle=col("--dot");ctx.globalAlpha=chron.length>1000?.39:.59;ctx.beginPath();
-  for(const g of chron){const x=px(g.t),y=py(g.v[m.index]);points.push({x,y,g});ctx.moveTo(x+radius,y);ctx.arc(x,y,radius,0,Math.PI*2);}
+  for(const g of visibleChron){const x=px(g.t),y=py(g.v[m.index]);points.push({x,y,g});ctx.moveTo(x+radius,y);ctx.arc(x,y,radius,0,Math.PI*2);}
   ctx.fill();ctx.globalAlpha=1;
-  if(selected){const x=px(selected.t),y=py(selected.v[m.index]);ctx.strokeStyle=col("--accent");ctx.lineWidth=1.5;ctx.beginPath();ctx.setLineDash([3,4]);ctx.moveTo(x,y0);ctx.lineTo(x,y1);ctx.stroke();ctx.setLineDash([]);ctx.beginPath();ctx.arc(x,y,6,0,2*Math.PI);ctx.fillStyle=col("--sheet");ctx.fill();ctx.stroke();ctx.lineWidth=1;}
+  if(selected&&selected.t>=t0&&selected.t<=t1){const x=px(selected.t),y=py(selected.v[m.index]);ctx.strokeStyle=col("--accent");ctx.lineWidth=1.5;ctx.beginPath();ctx.setLineDash([3,4]);ctx.moveTo(x,y0);ctx.lineTo(x,y1);ctx.stroke();ctx.setLineDash([]);ctx.beginPath();ctx.arc(x,y,6,0,2*Math.PI);ctx.fillStyle=col("--sheet");ctx.fill();ctx.stroke();ctx.lineWidth=1;}
 }
 ui.chart.addEventListener("click",event=>{
-  if(!chartGeometry||!points.length)return;const b=ui.chart.getBoundingClientRect(),x=event.clientX-b.left,y=event.clientY-b.top;
+  if(Date.now()<ignoreClickUntil||!chartGeometry||!points.length)return;const b=ui.chart.getBoundingClientRect(),x=event.clientX-b.left,y=event.clientY-b.top;
   const {x0,x1,y0,y1}=chartGeometry;if(x<x0-8||x>x1+8||y<y0-8||y>y1+8)return;
   const distance=p=>(p.x-x)**2+(p.y-y)**2;
   const best=points.reduce((a,p)=>distance(p)<distance(a)?p:a,points[0]);updateSelected(best.g,{locate:true});
 });
 ui.chart.addEventListener("keydown",event=>{
-  if(!["ArrowLeft","ArrowRight","Home","End"].includes(event.key)||!chron.length)return;
-  event.preventDefault();const i=event.key==="Home"?0:event.key==="End"?chron.length-1:Math.min(chron.length-1,Math.max(0,selectedIndex+(event.key==="ArrowLeft"?-1:1)));
-  updateSelected(chron[i],{locate:true});
+  if(["+","=","-","0"].includes(event.key)){event.preventDefault();if(event.key==="0")resetView();else zoomBy(event.key==="-"?1.8:1/1.8);return;}
+  if(!["ArrowLeft","ArrowRight","Home","End"].includes(event.key)||!visibleChron.length)return;
+  event.preventDefault();
+  const active=visibleChron.findIndex(g=>g.iso===selected?.iso);
+  const i=event.key==="Home"?0:event.key==="End"?visibleChron.length-1:clamp(active+(event.key==="ArrowLeft"?-1:1),0,visibleChron.length-1);
+  updateSelected(visibleChron[i],{locate:true});
 });
+ui.zoomIn.addEventListener("click",()=>zoomBy(1/1.8));
+ui.zoomOut.addEventListener("click",()=>zoomBy(1.8));
+ui.zoomReset.addEventListener("click",()=>{resetView();ui.zoomIn.focus();});
+ui.chart.addEventListener("wheel",e=>{
+  if(!ready||!e.ctrlKey)return;
+  e.preventDefault();zoomBy(Math.exp(clamp(e.deltaY*(e.deltaMode===1?.18:.018),-1,1)),frac(e.clientX));
+},{passive:false});
+ui.chart.addEventListener("pointerdown",e=>{
+  if(e.pointerType!=="mouse"||e.button!==0||!isZoomed()||!chartGeometry)return;
+  const [start,end]=visibleDomain();
+  drag={id:e.pointerId,x:e.clientX,start,span:end-start,moved:false};
+  ui.chart.setPointerCapture(e.pointerId);
+});
+ui.chart.addEventListener("pointermove",e=>{
+  if(!drag||e.pointerId!==drag.id)return;
+  let dx=e.clientX-drag.x;
+  if(Math.abs(dx)<5&&!drag.moved)return;
+  drag.moved=true;ui.chart.classList.add("dragging");setView(drag.start-dx/(chartGeometry.x1-chartGeometry.x0)*drag.span,drag.span);
+});
+function finishDrag(){if(drag?.moved)ignoreClickUntil=Date.now()+250;drag=null;ui.chart.classList.remove("dragging");}
+ui.chart.addEventListener("pointerup",finishDrag);
+ui.chart.addEventListener("pointercancel",finishDrag);
+function pinchTouches(t){const a=t[0],b=t[1];return {mid:(a.clientX+b.clientX)/2,dist:Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY)};}
+function startPinch(t){const [a,b]=visibleDomain(),p=pinchTouches(t);return {kind:"pinch",span:b-a,anchor:a+(b-a)*frac(p.mid),dist:Math.max(1,p.dist)};}
+ui.chart.addEventListener("touchstart",e=>{
+  if(!ready||!chartGeometry)return;
+  if(e.touches.length===2){e.preventDefault();touch=startPinch(e.touches);ignoreClickUntil=Date.now()+500;}
+  else if(e.touches.length===1&&isZoomed()){
+    const [start,end]=visibleDomain(),f=e.touches[0];touch={kind:"pan",start,span:end-start,x:f.clientX,y:f.clientY,active:false};
+  }
+},{passive:false});
+ui.chart.addEventListener("touchmove",e=>{
+  if(!ready||!chartGeometry)return;
+  if(e.touches.length===2){
+    e.preventDefault();if(touch?.kind!=="pinch")touch=startPinch(e.touches);
+    const p=pinchTouches(e.touches),[lo,hi]=fullDomain(),span=clamp(touch.span*touch.dist/Math.max(1,p.dist),Math.min(14*DAY,hi-lo),hi-lo);
+    setView(touch.anchor-span*frac(p.mid),span);ignoreClickUntil=Date.now()+500;
+  }else if(e.touches.length===1&&touch?.kind==="pan"){
+    const f=e.touches[0],dx=f.clientX-touch.x,dy=f.clientY-touch.y;
+    if(!touch.active&&Math.abs(dy)>Math.abs(dx)){touch=null;return;}
+    if(!touch.active&&Math.abs(dx)<6)return;
+    e.preventDefault();touch.active=true;setView(touch.start-dx/(chartGeometry.x1-chartGeometry.x0)*touch.span,touch.span);ignoreClickUntil=Date.now()+350;
+  }
+},{passive:false});
+for(const name of ["touchend","touchcancel"])ui.chart.addEventListener(name,e=>{if(e.touches.length<2)touch=null;});
+ui.chart.addEventListener("gesturestart",e=>{if(!ready)return;e.preventDefault();if(touch?.kind==="pinch")return;const [a,b]=visibleDomain(),at=frac(e.clientX??ui.chart.getBoundingClientRect().left+ui.chart.clientWidth/2);safariGesture={at,anchor:a+(b-a)*at,span:b-a};},{passive:false});
+ui.chart.addEventListener("gesturechange",e=>{if(!ready)return;e.preventDefault();if(touch?.kind==="pinch"||!safariGesture)return;const [lo,hi]=fullDomain(),span=clamp(safariGesture.span/(e.scale||1),Math.min(14*DAY,hi-lo),hi-lo);setView(safariGesture.anchor-span*safariGesture.at,span);},{passive:false});
+ui.chart.addEventListener("gestureend",()=>{safariGesture=null;});
 async function start(){
   const response=await fetch("./games.json");
   if(!response.ok)throw new Error("Archive unavailable");
@@ -146,7 +263,7 @@ async function start(){
   const q=new URLSearchParams(location.search), key=q.get("metric");
   ui.metric.value=Object.hasOwn(metrics,key)?key:"cold";
   if([...ui.year.options].some(o=>o.value===q.get("year")))ui.year.value=q.get("year");
-  if(["1","3","5"].includes(q.get("day")))ui.day.value=q.get("day");
+  if(["1","3","4","5"].includes(q.get("day")))ui.day.value=q.get("day");
   if(["recent","old","high","low"].includes(q.get("sort")))ui.sort.value=q.get("sort");
   else if(Object.hasOwn(metrics,key))ui.sort.value=metrics[key].sort;
   buildRecords();ready=true;
@@ -162,3 +279,4 @@ async function start(){
   filter(exact);
 }
 start().catch(()=>{ui.coverage.textContent="The game archive didn’t load. Refresh to try again.";ui.detail.hidden=true;});
+

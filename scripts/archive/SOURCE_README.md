@@ -1,0 +1,21 @@
+# Morning Ultimate weather archive
+
+3,913 assumed games from Friday, December 7, 2001 through Friday, December 4, 2026. Every Monday, Wednesday and Friday is included, 7:00–8:00 a.m. in America/Los_Angeles (including the historical daylight-saving rules). No attendance claims are inferred from weather. The fixed reference point is [Mayfield Soccer Complex](https://www.paloalto.gov/Departments/Community-Services/Parks-Open-Space-Golf-Division/Neighborhood-Parks/Mayfield-Soccer-Complex), not a claim about where every historical game was played. The snapshot ends before the December 7, 2026 game.
+
+- `morning_ultimate_weather.sqlite`: `games` table, one row per local date, plus a `metadata` table.
+- `game_weather.csv`: same rows for static hosting, a spreadsheet, or importing into a site.
+- `summary.json`: leading dates in each category, coverage, and data gaps.
+- `build.py`: standard-library Python builder; the `solar` and `daylight` functions run without internet access.
+
+## Which record is which?
+
+- **Coldest and hottest:** 34.9°F on December 9, 2013 at the 7 a.m. sample; 75.3°F on September 12, 2003 at the 8 a.m. sample. These are the extreme **sampled endpoints** from [Open-Meteo / Copernicus ERA5](https://open-meteo.com/en/docs/historical-weather-api), not thermometer readings at Mayfield or continuous intrahour extrema. ERA5 is a coarse grid; the Mayfield coordinate selects the model data, not a field sensor. December 2 and 4, 2026 were outside the available ERA5 data as downloaded and use explicitly marked ECMWF IFS fallback columns; neither fallback morning comes close to the records.
+- **Airport cross-check:** [Palo Alto Airport observations](https://mesonet.agron.iastate.edu/sites/site.php?network=CA_ASOS&station=PAO) are a separate record, using reports timestamped in [07:00,08:00) local time. 26.6°F on January 15, 2007 and 77.0°F on June 27, 2003 are its extremes among mornings with readings. Missing reports and unreported gusts are blank, not zero. The airport temperature series has gaps and is not a proxy for exact turf conditions.
+- **Wind:** ERA5 averages its two sustained-wind endpoints. Its gust column is the largest sampled gust, not a claim about the peak at the field. The airport has a separate maximum *reported* gust. The precipitation and average solar radiation at 8 a.m. describe the preceding hour.
+- **Daylight:** Minutes of the game after calculated sunrise, regardless of clouds. November 5, 2021 had the least, 22.11 minutes; 2,524 games tie for a full 60 minutes. To distinguish among fully sunlit games, rank the separate average solar-radiation column (model-estimated surface brightness, affected by clouds). The sunrise algorithm uses the [NOAA solar calculation](https://gmd-prod.cmdl.noaa.gov/grad/solcalc/calcdetails.html) convention of the solar center at −0.833° and does not model surrounding hills, field lighting, or local obstructions.
+
+## Rebuild or extend
+
+Use the Open-Meteo archive endpoint `https://archive-api.open-meteo.com/v1/archive` at 37.4229218, −122.1435578, timezone UTC, model `era5`, Fahrenheit and mph, one date range per calendar year. Put its JSON for `temperature_2m,wind_speed_10m,precipitation,shortwave_radiation` at `raw/official/era-YYYY.json`, and `wind_gusts_10m` at `raw/gust-era5/era-YYYY.json`. Optionally put a recent range of those five fields using `ecmwf_ifs` in `raw/ifs-recent.json`. Fetch routine and special [IEM ASOS reports](https://mesonet.agron.iastate.edu/request/download.phtml?network=CA_ASOS) for station PAO in UTC with columns `tmpf,sknt,gust,p01i` as `raw/pao.csv`. Keep the CSV header. Run `python3 build.py raw output [end-date-YYYY-MM-DD]`. The optional end date is inclusive; use the last completed local game, not the next scheduled game.
+
+For the site, a periodic build can refresh the static CSV without making a weather request on each visit. Keep the on-site weather estimate, airport observation and astronomical daylight labels distinct. Weather data: [Open-Meteo attribution and license](https://open-meteo.com/en/pricing), Copernicus ERA5 and ECMWF IFS as distributed by Open-Meteo; historical station data via Iowa Environmental Mesonet. This archive samples, filters and aggregates the source records.

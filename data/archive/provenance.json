@@ -1,0 +1,35 @@
+{
+  "recoveredDate": "2026-12-07",
+  "sourcePackage": "Original Morning Ultimate Weather Archive",
+  "timezone": "America/Los_Angeles",
+  "weatherReference": {
+    "latitude": 37.4229218,
+    "longitude": -122.1435578
+  },
+  "sourceRowCount": 3913,
+  "siteRowCount": 3844,
+  "matchingSharedRows": 3840,
+  "covidSlotsExcluded": 71,
+  "individualCancellationsExcluded": 2,
+  "thanksgivingExtrasAdded": 4,
+  "rawWeatherResponsesIncluded": false,
+  "sqliteIntegrityCheck": "ok",
+  "sourceFiles": [
+    {
+      "path": "scripts/archive/build.py",
+      "sha256": "d9a8841b3b0adba8e8741584cdd3e2992f760b002e340faa636919422c204a09"
+    },
+    {
+      "path": "scripts/archive/SOURCE_README.md",
+      "sha256": "4b9eb8053621c28030ae8f63948418c081243dd14a83dd31c4a24d84e9709549"
+    },
+    {
+      "path": "data/archive/weather-baseline.csv",
+      "sha256": "f353f2802468ad56ab195551bfc1fc9a7637bd2b9c30712850c228d770d09661"
+    },
+    {
+      "path": "data/archive/source-summary.json",
+      "sha256": "bbac4a48fc26afa902c37e11a1f6a1a819bf19d423bd2aa23ccb2506c03cbc3a"
+    }
+  ]
+}

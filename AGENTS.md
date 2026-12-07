@@ -8,8 +8,10 @@
 - Run `node scripts/check.mjs` and `node --test tests/*.test.mjs` for chart changes.
   Event tests cannot validate native Safari gestures. Get Brian's trackpad check
   on the agreed preview before treating the Safari bugs as resolved.
-- Keep `test/hall-of-fame/games.json` intact until the original archive/backfill
-  scripts are recovered. Ask Brian for them before rebuilding the pipeline.
+- The original archive is recovered under `scripts/archive/` and `data/archive/`.
+  Run `python3 scripts/archive/export_site.py --check` to reproduce the site data.
+  Preserve the explicit schedule exceptions; the source CSV includes unplayed dates.
+  Write candidates to a separate path and review before replacing deployed JSON.
 - Preserve COVID and individual cancellations, Thanksgiving exceptions, play
   evidence labels, the 7–8 a.m. window, and modeled-weather attribution.
 - Serve prepared weather data locally. Do not publish private group messages,

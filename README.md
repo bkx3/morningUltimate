@@ -12,11 +12,12 @@ There is no compilation or production build: GitHub Pages serves the committed f
 - Homepage design preview: `/test/` (`test/index.html`). These are sample scenarios, not live forecasts.
 - Hall of Fame preview: `/test/hall-of-fame/`. The archive comes from its local `games.json`.
 
-Run the checks with Node 22 or newer:
+Run the checks with Node 22 or newer and Python 3.10 or newer:
 
 ```sh
 node scripts/check.mjs
 node --test tests/*.test.mjs
+python3 scripts/archive/export_site.py --check
 ```
 
 For a local preview, run `python3 -m http.server 4173 --bind 127.0.0.1` from the

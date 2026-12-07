@@ -12,6 +12,8 @@ production bundle. GitHub Pages serves committed files from `main`.
 | `test/hall-of-fame/` | Staging records, chart, game log and local archive |
 | `weather-message.json` | Shared production notice; changing it can affect `/` |
 | `scripts/set-weather-message.mjs` | Existing expiring-notice editor |
+| `scripts/archive/` | Recovered original builder, source notes and offline site exporter |
+| `data/archive/` | Weather source snapshot, original summary, provenance and schedule exceptions |
 
 Start with `git status --short --branch`; preserve uncommitted work. On clean main,
 run `git fetch origin` and `git pull --ff-only`, then create a working branch.
@@ -26,11 +28,12 @@ was not a successful `git pull`.
 
 ## Checks and local preview
 
-With Node 22+ and Python 3, from the repo root:
+With Node 22+ and Python 3.10+, from the repo root:
 
 ```sh
 node scripts/check.mjs
 node --test tests/*.test.mjs
+python3 scripts/archive/export_site.py --check
 python3 -m http.server 4173 --bind 127.0.0.1
 ```
 
@@ -70,8 +73,9 @@ expected-head check. If it fails, read and reconcile the new head; never force i
 ## Production launch checklist
 
 - [ ] Get Brian's explicit launch approval for the reviewed version at `/`.
-- [ ] Recover original archive/backfill code before rebuilding data; document exact
-  sources, requests, models, timezone, units and aggregation.
+- [ ] Revalidate the recovered pipeline before refreshing data. Keep original
+  sources, requests, models, timezone, units and aggregation documented; source
+  weather responses and a download script were not included in the recovered package.
 - [ ] Replace the homepage demo selector with actual schedule/notice logic. Its
   sample dates and conditions must not become real notices.
 - [ ] Show the small gray noteworthy line in place of the ordinary weather aside.

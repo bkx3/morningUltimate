@@ -7,7 +7,7 @@ Baseline: Monday/Wednesday/Friday, 7–8 a.m. in `America/Los_Angeles`, assumed 
 unless there is evidence otherwise. These are not all independently confirmed
 games. Use Pacific civil time, including daylight saving; never a fixed UTC offset.
 
-Mayfield (`37.423093, -122.143545`) is the fixed weather reference, not a claim that
+Mayfield (`37.4229218, -122.1435578`) is the recovered builder's fixed weather reference, not a claim that
 every game took place there. Record other start times separately.
 
 | Pacific date(s) | Treatment | Status from the existing archive/handoff |
@@ -57,10 +57,12 @@ The current page attributes weather to
 and Copernicus ERA5, with the ECMWF IFS exceptions above. ERA5 is modeled weather,
 not a field sensor reading. Retain [CC BY 4.0 attribution](https://open-meteo.com/en/pricing).
 
-Palo Alto Airport observations are a separate cross-check. The handoff repo contains
-no observation series, station metadata or reconciliation script. Keep recovered
-observations in a distinct series with station, timezone, units and provenance.
-Never silently mix observations into the ERA5 record rankings.
+Palo Alto Airport observations are a separate cross-check. The recovered CSV has
+`kpao_*` columns from Iowa Environmental Mesonet station PAO (KPAO). The builder
+uses reports timestamped in [07:00, 08:00) Pacific, converts knots to mph and keeps
+missing/unreported readings blank. The snapshot has temperature observations for
+3,305 of its 3,913 baseline dates; these coverage counts include dates later excluded
+from the site. Airport values are not included in the site's modeled record rankings.
 
 Daylight uses the [standard sunrise convention](https://gmd-prod.cmdl.noaa.gov/grad/solcalc/calcdetails.html)
 at Mayfield. Count only minutes after sunrise inside 7–8 a.m.: sunrise at 7:20
@@ -73,19 +75,59 @@ last game. Clock changes can produce multiple stretches within the same year.
 The staging homepage demonstrates cases using sample 2027 dates; it does not
 contain the calculation engine.
 
-## Pipeline recovery
+## Recovered pipeline
 
-No archive/weather/daylight backfill scripts were checked in at the handoff
-baseline; the only script edited the weather message. Preserve the JSON until
-Brian's original archive and backfill code are inspected. No regeneration is part
-of the Safari interaction change.
+The original package was recovered on December 7, 2026. Its `build.py` is preserved
+byte for byte at `scripts/archive/build.py`; its documentation is preserved at
+`scripts/archive/SOURCE_README.md`. `data/archive/weather-baseline.csv` and
+`source-summary.json` retain the original weather-only snapshot. Source-file hashes
+and the reconciliation are recorded in `data/archive/provenance.json`.
 
-Document recovered source/model requests, versions, units, sampling boundaries,
-sunrise convention, timezone, retrieval time, lag handling and validation against
-the existing rows. Check reproducible scripts and a minimal public exceptions
-manifest into the repo. Keep raw messages, sender identities, contact info and
-private attachments out of GitHub and the deployed site.
+The source has 3,913 regular M/W/F dates, all labeled assumed played. It predates
+the COVID/cancellation/holiday corrections. All 3,840 dates shared with the site
+match every exported value, including sunrise and IFS fallback. To reach the site's
+3,844 dates, remove 71 COVID slots and two cancellations, then add four Thanksgiving
+extras. The source summary's counts/rankings describe the unfiltered baseline,
+so it must not replace the site's corrected records.
 
-`node scripts/check.mjs` protects the current count, ordering, exceptions, COVID gap
-and schema. Intentional archive additions need a provenance review and an update
-to that baseline check.
+`data/archive/schedule-exceptions.json` records those exclusions, special-game
+times, play/announcement status and the excluded 8 a.m. Thanksgiving game. The
+four supplementary weather rows are preserved from the previously deployed
+archive at `b658d9d`; their original weather responses were not in the package.
+
+Reproduce every current site value offline, without changing the JSON:
+
+```sh
+python3 scripts/archive/export_site.py --check
+```
+
+Write a candidate to a new file for review:
+
+```sh
+python3 scripts/archive/export_site.py --output /tmp/morning-ultimate-games.json
+```
+
+The exporter refuses to overwrite the deployed file or an existing candidate.
+It validates Pacific start/end times, rejects duplicate dates, applies exclusions
+and supplemental games, and keeps ERA5/IFS fields distinct. Current `games.json`
+remains byte for byte unchanged; numeric equality of a candidate does not require
+identical JSON whitespace or integer/decimal formatting.
+
+To refresh from raw weather instead, follow `scripts/archive/SOURCE_README.md`:
+the original builder reads annual Open-Meteo ERA5 JSON at the coordinate above,
+in UTC with Fahrenheit/mph; gust JSON is separate; recent ECMWF IFS is a separate
+fallback input. It also reads IEM PAO observations. Raw source responses and a
+downloader were not included, so the checked-in CSV provides the reproducible
+historical baseline. Keep a new raw refresh separate, review model revisions and
+coverage, then run the site exporter with `--source` pointing to the new CSV.
+
+The original SQLite database passed its integrity check and contains the same
+3,913-row dataset plus source metadata. It is retained in the supplied package;
+the CSV is checked in for portability instead of duplicating it as a binary DB.
+No private messages, sender identities, contact information or private attachments
+are included in the checked-in source snapshot.
+
+`node scripts/check.mjs` protects the current count, ordering, exceptions, COVID gap,
+schema and recovered source hashes, then reproduces every site row with the offline
+exporter. Intentional archive additions need a provenance review and an update to
+that baseline check.

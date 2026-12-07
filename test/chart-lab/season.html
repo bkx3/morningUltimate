@@ -84,7 +84,6 @@ const layers = ['first','last','median','band'].map(byId);
 const dayMs = 86400000, svgNS = 'http://www.w3.org/2000/svg';
 const dateLabel = new Intl.DateTimeFormat('en-US',{month:'short',day:'numeric',weekday:'short',timeZone:'UTC'});
 const monthLabel = new Intl.DateTimeFormat('en-US',{month:'short',timeZone:'UTC'});
-const scoreFormat = new Intl.NumberFormat('en-US',{maximumFractionDigits:1});
 let archive = [], rows = [], references = [], year, selected = 0, preview = null, geometry, cursor, ring;
 let low, high;
 
@@ -132,8 +131,8 @@ function renderSelection() {
   ring.setAttribute('visibility',byId('first').checked?'visible':'hidden');
   ring.setAttribute('cx',geometry.x(row.t)); ring.setAttribute('cy',geometry.y(row.first));
   dateSelect.value=String(index);
-  const numbers=['First pull '+scoreFormat.format(row.first)+'°F'];
-  if (byId('last').checked && row.last!==null) numbers.push('8 a.m. '+scoreFormat.format(row.last)+'°F');
+  const numbers=['First pull '+Math.round(row.first)+'°F'];
+  if (byId('last').checked && row.last!==null) numbers.push('8 a.m. '+Math.round(row.last)+'°F');
   byId('values').textContent=numbers.join(' · ');
   if (ref) {
     const delta=Math.round((row.first-ref.median)*10)/10;

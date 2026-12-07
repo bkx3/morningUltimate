@@ -161,7 +161,7 @@ test("hover previews the date/value without selecting a game or paging the table
   const selected=h.run("selected.iso"),page=h.run("page"),p=h.run("points[20]");
   h.chart.dispatch("pointermove", { pointerType: "mouse", buttons: 0, clientX: p.x + 20, clientY: p.y + 200 });
   assert.equal(h.elements.get("chartTip").hidden, false);
-  assert.equal(h.elements.get("hoverValue").textContent, "Low temperature · " + p.g.v[1] + "°F");
+  assert.equal(h.elements.get("hoverValue").textContent, "Low temperature · " + Math.round(p.g.v[1]) + "°F");
   assert(h.elements.get("hoverDate").textContent.includes(p.g.iso.slice(0, 4)));
   assert.equal(h.run("selected.iso"), selected);assert.equal(h.run("page"), page);
   assert(parseFloat(h.elements.get("chartTip").style.left) >= 8);
@@ -180,7 +180,7 @@ test("tooltip uses the current metric and stays inside the plot", () => {
   h.run('ui.metric.value="cold";draw()');
   const last = h.run("points.at(-1)");
   h.chart.dispatch("pointermove", { pointerType: "mouse", buttons: 0, clientX: last.x + 20, clientY: last.y + 200 });
-  assert.equal(h.elements.get("hoverValue").textContent, "Low temperature · 47.2°F");
+  assert.equal(h.elements.get("hoverValue").textContent, "Low temperature · 47°F");
   h.run("zoomBy(.5)");assert(tip.hidden);
 });
 
@@ -208,7 +208,7 @@ test("first-pull view plots the 7 a.m. reading and only shades sunrise at closer
   h.chart.dispatch("pointermove", {
     pointerType: "mouse", buttons: 0, clientX: point.x + 20, clientY: point.y + 200,
   });
-  assert.match(h.elements.get("hoverValue").textContent, /^7 a\.m\. 47\.2°F · 8 a\.m\. 48\.2°F · 53 min of daylight · Sunrise /);
+  assert.match(h.elements.get("hoverValue").textContent, /^7 a\.m\. 47°F · 8 a\.m\. 48°F · 53 min of daylight · Sunrise /);
   assert.match(h.elements.get("pickedContext").textContent, /53 min of daylight/);
   h.run('ui.metric.value="daylight"; filter("2026-11-27")');
   assert.equal(h.elements.get("pickedValue").textContent, "59 min");
@@ -298,7 +298,7 @@ test("horizontal hover moves the guide to the nearest visible date at any plot h
   h.chart.dispatch("click",{clientX:h.chart.left+b.x,clientY:h.chart.top+22});
   assert.equal(h.run("selected.iso"),b.g.iso);
   assert.equal(guide.style.left,b.x+"px");
-  assert.equal(h.elements.get("chartTip").hidden,true);
+  assert.equal(h.elements.get("chartTip").hidden,false);
 });
 
 test("a direct click on an outlying dot wins over a different date closer to the pointer's x",()=>{
@@ -347,7 +347,7 @@ test("popover cutoff follows viewport duration and preserves guide and click sel
     assert(h.run("hovered"));
     assert.equal(h.elements.get("guide").hidden,false);
     h.chart.dispatch("click",{clientX:450,clientY:250});
-    assert.equal(h.elements.get("chartTip").hidden,true);
+    assert.equal(h.elements.get("chartTip").hidden,!hidden);
   }
 });
 
@@ -388,4 +388,45 @@ test("rain is converted once for the plot, game details and archive log, preserv
   assert.equal(h.elements.get("metricKey").textContent,"Left axis · Precipitation (in)");
   assert.equal(h.elements.get("rows").children[0].children[0].children[1].textContent,"0.291 in");
   assert.equal(h.run('archive.find(v=>v[0]===selected.iso)[6]'),7.4);
+});
+
+test("wide click details stay on the pinned game while the guide follows another date",()=>{
+  const h=harness();
+  h.run('ui.metric.value="firstPull";filter("2026-12-04")');
+  const tip=h.elements.get("chartTip"), first=h.run("points.at(-1)"), next=h.run("points[100]");
+  const event=p=>({pointerType:"mouse",buttons:0,clientX:h.chart.left+p.x,clientY:h.chart.top+20});
+  h.chart.dispatch("click",event(first));
+  const date=h.elements.get("hoverDate").textContent, values=h.elements.get("hoverValue").textContent;
+  assert.match(date,/December 4, 2026/);
+  assert.match(values,/7 a[.]m[.] 47°F · 8 a[.]m[.] 48°F/);
+  assert.match(values,/Wind .*mph · Gust .*mph · Rain .* in/);
+  assert.equal(tip.hidden,false);
+  h.chart.dispatch("pointermove",event(next));
+  assert.equal(h.elements.get("guide").style.left,next.x+"px");
+  assert.equal(h.elements.get("hoverDate").textContent,date);
+  assert.equal(h.elements.get("hoverValue").textContent,values);
+  h.chart.dispatch("pointerleave");
+  assert.equal(tip.hidden,false);
+  assert.equal(h.elements.get("guide").style.left,first.x+"px");
+  h.chart.dispatch("click",event(next));
+  assert.notEqual(h.elements.get("hoverDate").textContent,date);
+  h.chart.dispatch("keydown",{key:"Escape"});assert.equal(tip.hidden,true);
+  h.chart.dispatch("keydown",{key:"Enter"});assert.equal(tip.hidden,false);
+  h.window.dispatch("pointerdown",{target:h.elements.get("year")});assert.equal(tip.hidden,true);
+  h.chart.dispatch("click",event(next));
+  h.run("zoomBy(.02)");h.flush();assert.equal(tip.hidden,true);
+});
+
+test("whole-degree labels preserve distinct readings and record rankings",()=>{
+  const h=harness();
+  assert.equal(h.run('recordFor("cold").v[1]'),34.9);
+  assert.equal(h.run('fmt(recordFor("cold").v[1],metrics.cold)'),"35°F");
+  assert.equal(h.run('fmt(recordFor("heat").v[2],metrics.heat)'),"82°F");
+  h.run('ui.metric.value="firstPull";ui.sort.value="high";filter()');
+  const heights=h.run(`(()=>{
+    const i=sorted.findIndex((row,i)=>i>0 && sorted[i-1].v[8]>row.v[8] &&
+      Math.round(sorted[i-1].v[8])===Math.round(row.v[8]));
+    return [pointForGame.get(sorted[i-1]).y,pointForGame.get(sorted[i]).y];
+  })()`);
+  assert(heights[0]<heights[1],"Distinct temperatures with matching labels still plot at different heights");
 });

@@ -65,6 +65,7 @@ select,.control{min-height:44px;background:var(--bg);border:1px solid var(--edge
 .chart-marker.preview{background:var(--dot);border-color:var(--sheet);box-shadow:0 0 0 1px var(--dot)}
 .chart-tip{position:absolute;z-index:2;display:grid;gap:.12rem;width:max-content;max-width:calc(100% - 16px);padding:.6rem .75rem;border:1px solid var(--accent);border-radius:.35rem;background:var(--sheet);color:var(--in);box-shadow:0 3px 14px #0002;pointer-events:none;font-size:.84rem;line-height:1.35}
 .chart-tip[hidden]{display:none}
+.chart-tip span{white-space:pre-line}
 .chart-tip strong{font-size:.88rem}
 .zoom-tools{display:flex;align-items:center;gap:.4rem;flex-wrap:wrap;margin:.55rem 0 .05rem}
 .zoom-tools button{min-width:44px;min-height:44px;padding:0 .5rem;border:1px solid var(--edge);border-radius:.28rem;background:var(--bg);cursor:pointer}
@@ -127,7 +128,7 @@ details p{margin-top:.55rem;max-width:85ch}
 <div class="chart-marker preview" id="hoverMark" aria-hidden="true" hidden></div>
 <div id="chartTip" class="chart-tip" role="tooltip" hidden><strong id="hoverDate"></strong><span id="hoverValue"></span></div>
 </div>
-<p id="chartHelp" class="sr-only">Pinch or use + and − to zoom. Drag or scroll horizontally to pan when zoomed in. Move left or right to follow the nearest game. Hover details appear at 365 days or closer. Click or tap to pin it. Arrow keys select games; Home and End select the first and last visible game; 0 restores the full range.</p>
+<p id="chartHelp" class="sr-only">Pinch or use + and − to zoom. Drag or scroll horizontally to pan when zoomed in. Move left or right to follow the nearest game. Hover details appear at 365 days or closer. Click or tap to pin a game. In wider views, clicking opens its details. Enter opens the selected game and Escape closes its details. Arrow keys select games; Home and End select the first and last visible game; 0 restores the full range.</p>
 <div class="game-detail" id="detail" aria-live="polite"><strong id="pickedDate"></strong><strong id="pickedValue"></strong><span class="mini" id="pickedContext"></span></div>
 <div class="list">
 <div class="listhead"><h3>Archive log</h3><label>Sort <select id="sort"><option value="recent">Newest first</option><option value="old">Oldest first</option><option value="high">Highest value</option><option value="low">Lowest value</option></select></label></div>
@@ -142,6 +143,6 @@ details p{margin-top:.55rem;max-width:85ch}
 </details>
 <noscript><p>Turn on JavaScript to browse the archive.</p></noscript>
 </main>
-<script src="./hall.js?v=past-year-inches" defer></script>
+<script src="./hall.js?v=pinned-game-details" defer></script>
 </body></html>
 

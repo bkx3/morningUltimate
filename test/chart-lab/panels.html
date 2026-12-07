@@ -260,7 +260,7 @@ function display(row, key, unit) {
   const value = row?.[key];
   if (value == null) return "—";
   if (key === "sun") return clockLabel(value) + " a.m.";
-  if (key === "temp") return numbers.format(value) + "°F";
+  if (key === "temp") return Math.round(value) + "°F";
   if (key === "rain") return value.toLocaleString("en-US",{maximumFractionDigits:3}) + " " + unit;
   return numbers.format(value) + " " + unit;
 }

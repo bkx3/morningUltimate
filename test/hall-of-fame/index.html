@@ -17,7 +17,6 @@ a{color:var(--accent);text-underline-offset:.2em}button,select,input{font:inheri
 header{margin-top:2rem}
 h1,h2,h3,p{margin:0}
 h1{font-size:clamp(2.45rem,6.6vw,5.7rem);letter-spacing:-.065em;line-height:.96;font-weight:950;text-wrap:balance}
-.deck{color:var(--dim);margin:.85rem 0 0;max-width:65ch}
 .records{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(151px,100%),1fr));gap:.65rem;margin:1.55rem 0 2.2rem}
 .record{cursor:pointer;text-align:left;display:grid;align-content:start;gap:.25rem;padding:.8rem 1rem;border:1px solid var(--edge);border-top:4px solid var(--accent);border-radius:.4rem;background:var(--sheet);min-height:7.8rem;box-shadow:0 2px 0 var(--edge)}
 .record:hover,.record[aria-pressed=true]{background:var(--accentbg)}
@@ -79,7 +78,6 @@ details p{margin-top:.55rem;max-width:85ch}
 <nav class="top" aria-label="Staging navigation"><a href="/test/">← Morning Ultimate preview</a><span class="badge">Staging</span></nav>
 <header>
 <h1>Morning Ultimate Hall of Fame</h1>
-<p class="deck">The standouts from 25 years of Palo Alto morning Ultimate, December 2001 to December 2026.</p>
 </header>
 <section id="records" class="records" aria-label="All-time records"></section>
 <section id="explore" class="explore" aria-labelledby="explore-title">

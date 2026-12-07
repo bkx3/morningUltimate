@@ -1,0 +1,434 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Morning Ultimate · Staging</title>
+    <meta
+      name="description"
+      content="Palo Alto morning Ultimate meets every Monday, Wednesday, and Friday at 7:00am."
+    >
+
+    <meta name="robots" content="noindex,nofollow">
+    <style>
+      .stage-tools {background:var(--paper);color:var(--ink);padding:12px clamp(12px,3vw,32px);border-bottom:1px solid currentColor;}
+      .stage-tools-inner {display:flex;align-items:center;flex-wrap:wrap;gap:8px;max-width:1180px;margin:auto;}
+      .stage-badge {font-weight:900;text-transform:uppercase;letter-spacing:.08em;font-size:.82rem;}
+      .stage-tools label {font-size:.9rem;}
+      .stage-tools button,.stage-tools select,.stage-dialog button {min-height:44px;padding:0 12px;border:1px solid currentColor;border-radius:4px;background:var(--paper);color:var(--ink);font:inherit;}
+      .stage-tools select {max-width:100%;flex:0 1 auto;}
+      .stage-tools a {color:inherit;font-size:.88rem;margin-left:auto;text-underline-offset:.2em;}
+      .stage-tools :focus-visible,.stage-dialog :focus-visible {outline:3px solid currentColor;outline-offset:2px;}
+      .stage-note {max-width:1180px;margin:5px auto 0;font-size:.78rem;line-height:1.3;}
+      body > .page {min-height:calc(100vh - 80px);}
+      #weatherLine.stage-record {overflow:visible;white-space:normal;text-wrap:balance;line-height:1.04;font-size:clamp(1.4rem,5.2vw,4.5rem);margin-top:.14em;}
+      #weatherLine a {color:inherit;text-decoration-thickness:.08em;text-underline-offset:.13em;box-decoration-break:clone;-webkit-box-decoration-break:clone;}
+      #weatherLine a:hover {text-decoration-thickness:.14em;}
+      .stage-dialog {max-width:min(92vw,31rem);border:1px solid currentColor;border-radius:8px;background:var(--paper);color:var(--ink);padding:1.25rem;}
+      .stage-dialog::backdrop {background:#000a;}
+      .stage-dialog h2 {color:inherit;margin:0;font-size:1.35rem;}
+      @media (max-width:720px) {.stage-tools a {margin-left:0;} main {padding-top:5vh;}}
+    </style>
+    <style>
+      :root {
+        color-scheme: dark;
+        --ink: #fffaf2;
+        --paper: #090912;
+        --hot: #f8ff4f;
+        --red: #ff4e34;
+        --blue: #77e4ff;
+        --indigo: #1f2041;
+        --grape: #4b3f72;
+        --teal: #417b5a;
+        --bone: #d0ceba;
+        --petal: #e9d2c0;
+        --shadow: rgba(0, 0, 0, 0.72);
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      html {
+        min-height: 100%;
+      }
+
+      body {
+        min-height: 100%;
+        margin: 0;
+        background: var(--paper);
+        color: var(--ink);
+        font-family:
+          ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont,
+          "Segoe UI", sans-serif;
+      }
+
+      a:focus-visible {
+        outline: 4px solid var(--blue);
+        outline-offset: 5px;
+      }
+
+      .page {
+        position: relative;
+        display: grid;
+        min-height: 100vh;
+        place-items: center;
+        overflow: hidden;
+        padding: 28px;
+        isolation: isolate;
+      }
+
+      .page::before {
+        position: absolute;
+        inset: 0;
+        z-index: -3;
+        background-image: url("/assets/hero-background.jpg");
+        background-position: center;
+        background-size: cover;
+        content: "";
+        filter: saturate(1.15) contrast(1.15);
+      }
+
+      .page::after {
+        position: absolute;
+        inset: 0;
+        z-index: -2;
+        background:
+          radial-gradient(circle at 78% 48%, rgba(255, 78, 52, 0.18), transparent 26%),
+          linear-gradient(90deg, rgba(9, 9, 18, 0.96), rgba(9, 9, 18, 0.74) 46%, rgba(9, 9, 18, 0.52)),
+          linear-gradient(180deg, rgba(9, 9, 18, 0.2), rgba(9, 9, 18, 0.82));
+        content: "";
+      }
+
+      .grain {
+        position: absolute;
+        inset: 0;
+        z-index: -1;
+        background-image:
+          linear-gradient(rgba(255, 255, 255, 0.06) 1px, transparent 1px),
+          linear-gradient(90deg, rgba(255, 255, 255, 0.045) 1px, transparent 1px);
+        background-size: 42px 42px;
+        mask-image: linear-gradient(180deg, rgba(0, 0, 0, 0.8), transparent 75%);
+        pointer-events: none;
+      }
+
+      main {
+        width: 100%;
+        min-width: 0;
+        max-width: 1180px;
+        text-align: center;
+      }
+
+      h1 {
+        width: 100%;
+        min-width: 0;
+        max-width: 1150px;
+        margin: 0 auto;
+        color: var(--ink);
+        font-weight: 950;
+        letter-spacing: 0;
+        line-height: 0.94;
+        text-shadow: 0 10px 40px var(--shadow);
+        text-transform: uppercase;
+      }
+
+      .headline-line {
+        display: block;
+        width: 100%;
+        min-width: 0;
+        overflow: hidden;
+        text-align: left;
+        white-space: nowrap;
+      }
+
+      h2 {
+        max-width: 860px;
+        margin: 34px auto 0;
+        color: rgba(255, 250, 242, 0.9);
+        font-size: clamp(1.15rem, 3vw, 2.4rem);
+        font-weight: 760;
+        letter-spacing: 0;
+        line-height: 1.12;
+        text-wrap: balance;
+      }
+
+      h3 {
+        margin: 0;
+        font-size: inherit;
+        font-weight: inherit;
+      }
+
+      .location-link {
+        display: inline-grid;
+        max-width: min(100%, 720px);
+        grid-template-columns: auto minmax(0, max-content);
+        align-items: center;
+        justify-content: center;
+        gap: 10px;
+        margin-top: 18px;
+        color: rgba(255, 250, 242, 0.8);
+        font-size: clamp(0.95rem, 2vw, 1.35rem);
+        font-weight: 400;
+        line-height: 1.2;
+        text-decoration: none;
+        text-wrap: balance;
+      }
+
+      .location-link svg {
+        width: 1.05em;
+        height: 1.05em;
+        flex: 0 0 auto;
+      }
+
+      .actions {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: center;
+        gap: 12px;
+        margin-top: 38px;
+      }
+
+      .button {
+        position: relative;
+        display: inline-flex;
+        min-height: 54px;
+        align-items: center;
+        justify-content: center;
+        padding: 0 20px;
+        border: 2px solid var(--ink);
+        border-radius: 0;
+        background: var(--ink);
+        color: var(--paper);
+        font-size: 1rem;
+        font-weight: 900;
+        text-decoration: none;
+        text-transform: uppercase;
+        --button-shadow: var(--red);
+        box-shadow: 10px 10px 0 var(--button-shadow);
+      }
+
+      .button:nth-child(2) {
+        background: var(--bone);
+        border-color: var(--bone);
+        color: var(--indigo);
+      }
+
+      .button:nth-child(3) {
+        background: var(--petal);
+        border-color: var(--petal);
+        color: var(--indigo);
+      }
+
+      .button::after {
+        position: absolute;
+        inset: 0;
+        z-index: -1;
+        background: var(--button-shadow);
+        content: "";
+        transform: translate(10px, 10px);
+      }
+
+      @media (prefers-color-scheme: dark) {
+        .button {
+          background: var(--indigo);
+          border-color: var(--bone);
+          color: var(--bone);
+          --button-shadow: rgba(208, 206, 186, 0.72);
+        }
+
+        .button:nth-child(2) {
+          background: var(--grape);
+          border-color: var(--bone);
+          color: var(--bone);
+        }
+
+        .button:nth-child(3) {
+          background: var(--teal);
+          border-color: var(--bone);
+          color: var(--bone);
+        }
+      }
+
+      @media (prefers-color-scheme: light) {
+        :root {
+          color-scheme: light;
+          --ink: #090912;
+          --paper: #fffaf2;
+          --shadow: rgba(255, 250, 242, 0.3);
+        }
+
+        .page::after {
+          background:
+            radial-gradient(circle at 78% 48%, rgba(255, 78, 52, 0.24), transparent 26%),
+            linear-gradient(90deg, rgba(255, 250, 242, 0.92), rgba(255, 250, 242, 0.72) 46%, rgba(255, 250, 242, 0.42)),
+            linear-gradient(180deg, rgba(255, 250, 242, 0.22), rgba(255, 250, 242, 0.86));
+        }
+
+        h2 {
+          color: rgba(9, 9, 18, 0.84);
+        }
+
+        .location-link {
+          color: rgba(9, 9, 18, 0.8);
+        }
+
+        .button {
+          border-color: var(--paper);
+        }
+
+        .button:nth-child(3) {
+          border-color: var(--ink);
+        }
+      }
+
+      @media (max-width: 720px) {
+        .page {
+          align-items: start;
+          padding: 30px 16px;
+        }
+
+        main {
+          padding-top: 8vh;
+        }
+
+        h1 {
+          line-height: 0.98;
+        }
+
+        .location-link {
+          max-width: 340px;
+          grid-template-columns: auto 1fr;
+          text-align: left;
+        }
+
+        .location-link svg {
+          margin-top: 0.08em;
+        }
+
+        .actions {
+          display: grid;
+          grid-template-columns: 1fr;
+        }
+
+        .button {
+          width: 100%;
+        }
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        *,
+        *::before,
+        *::after {
+          transition-duration: 0.01ms !important;
+          animation-duration: 0.01ms !important;
+          animation-iteration-count: 1 !important;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header class="stage-tools" aria-label="Staging controls">
+      <div class="stage-tools-inner">
+        <span class="stage-badge">Staging</span>
+        <button type="button" id="prevCase" aria-label="Previous example">←</button>
+        <label for="caseSelect">Example</label>
+        <select id="caseSelect"><option value="ordinary">Ordinary</option><option value="cold">Cold, not a record</option><option value="close">Near the record</option><option value="cold-record">Possible cold record</option><option value="heat">Possible heat record</option><option value="wind">Possible wind record</option><option value="darkest">Darkest game</option><option value="first-light">First full hour</option><option value="last-light">Last full hour</option><option value="light-returns">Daylight returns</option><option value="last-before-fall">Last full hour before autumn gap</option><option value="fall-light-returns">Full daylight after fall-back</option><option value="last-of-year">Last of the year</option><option value="holiday">Special game</option><option value="venue">Field notice</option><option value="playing">Game underway</option></select>
+        <button type="button" id="nextCase" aria-label="Next example">→</button>
+        <a href="/">Live homepage</a>
+      </div>
+      <p class="stage-note">Sample scenarios, not current conditions or game notices. Daylight examples use the 2027 weekday schedule.</p>
+    </header>
+    <div class="page">
+      <div class="grain" aria-hidden="true"></div>
+      <main>
+        <h1>
+          <span class="headline-line">Game On:</span>
+          <span class="headline-line" id="nextGame">Monday, June 22</span>
+          <span class="headline-line" id="weatherLine" aria-live="polite">rain or shine</span>
+        </h1>
+        <h2>Palo Alto morning ultimate meets every Monday, Wednesday and Friday from 7am to 8am.</h2>
+        <h3>
+          <a class="location-link directions-link" href="https://maps.apple.com/?ll=37.423093,-122.143545&q=Morning%20Ultimate%20Palo%20Alto">
+            <svg aria-hidden="true" viewBox="0 0 24 24" fill="none">
+              <path d="M12 21s7-5.2 7-12A7 7 0 1 0 5 9c0 6.8 7 12 7 12Z" stroke="currentColor" stroke-width="2" />
+              <circle cx="12" cy="9" r="2.4" stroke="currentColor" stroke-width="2" />
+            </svg>
+            <span>Mayfield Soccer Complex @ El Camino Real and Page Mill rd</span>
+          </a>
+        </h3>
+        <nav class="actions" aria-label="Primary">
+          <a class="button directions-link" data-directions-label="Get directions" href="https://maps.apple.com/?ll=37.423093,-122.143545&q=Morning%20Ultimate%20Palo%20Alto">Get directions</a>
+          <a class="button" href="https://pickupultimate.com/games/paloaltoultimate">PickupUltimate</a>
+          <a class="button" href="mailto:jpickupultimate@frzb.org?subject=Morning%20Ultimate%20mailing%20list&body=Hi%20Barrus%2C%0A%0APlease%20add%20me%20to%20the%20Palo%20Alto%20Ultimate%20email%20group.%0A%0AThanks!">Mailing List</a>
+        </nav>
+      </main>
+    </div>
+
+
+    <dialog id="hallPreview" class="stage-dialog" aria-labelledby="hallTitle">
+      <h2 id="hallTitle">Hall of Fame link preview</h2>
+      <p>This would open the matching record: <strong id="hallTarget"></strong>. The Hall of Fame itself isn’t part of this preview.</p>
+      <form method="dialog"><button>Back to the example</button></form>
+    </dialog>
+    <script>
+      const cases = [["ordinary","Ordinary","Wednesday, December 9","7 a.m.","Rain or shine."],["cold","Cold, not a record","Friday, December 11","7 a.m.","Even if it’s cold out!"],["close","Near the record","Monday, January 11","7 a.m.","It could be one of our ","coldest games ever","."],["cold-record","Possible cold record","Friday, January 15","7 a.m.","Even though it might be our ","coldest game ever","."],["heat","Possible heat record","Monday, June 7","7 a.m.","We might get our ","warmest game of the year","!"],["wind","Possible wind record","Wednesday, February 24","7 a.m.","Hold on to your discs. It could be our ","gustiest game of the year","."],["darkest","Darkest game","Friday, November 5","7 a.m.","It’ll be our ","darkest game of the year","!"],["first-light","First full hour","Monday, February 15","7 a.m.","Sun’s already up at the first pull: our ","first full hour of daylight this year","."],["last-light","Last full hour","Friday, March 12","7 a.m.","One more sunny start: our ","last full hour of daylight before the clocks change","."],["light-returns","Daylight returns","Monday, March 29","7 a.m.","Daylight’s back: our ","first full hour since the clocks changed","."],["last-before-fall","Last full hour before autumn gap","Friday, September 24","7 a.m.","Enjoy the early sun: our ","last full hour of daylight for a while","."],["fall-light-returns","Full daylight after fall-back","Monday, November 8","7 a.m.","The clocks fell back, and ","a full hour of daylight is back","."],["last-of-year","Last of the year","Friday, November 26","7 a.m.","Catch it while you can: our ","last full hour of daylight this year","."],["holiday","Special game","Thursday, November 26","7 a.m.","Special Thanksgiving game!"],["venue","Field notice","Wednesday, December 9","7 a.m.","Different field today. Check the mailing list."],["playing","Game underway","We’re playing right now","","And it’s great!"]];
+      const sel = document.getElementById("caseSelect");
+      const heading = document.getElementById("nextGame");
+      const weather = document.getElementById("weatherLine");
+      const hall = document.getElementById("hallPreview");
+      const hallTarget = document.getElementById("hallTarget");
+      let current = 0;
+      let hallTrigger;
+      function fit() {
+        document.querySelectorAll(".headline-line:not(.stage-record)").forEach((line) => {
+          let size = Math.min(window.innerWidth * .18, 154);
+          line.style.letterSpacing = "0px";
+          line.style.fontSize = size + "px";
+          while (line.scrollWidth > line.clientWidth && size > 10) {
+            size -= 1;
+            line.style.fontSize = size + "px";
+          }
+          const remaining = Math.max(line.clientWidth - line.scrollWidth, 0);
+          line.style.letterSpacing = remaining / Math.max(line.textContent.trim().length + 1, 1) + "px";
+        });
+      }
+      function show(index, save) {
+        current = (index + cases.length) % cases.length;
+        const [id, , date, time, intro, linked, outro] = cases[current];
+        sel.value = id;
+        heading.textContent = time ? date + " at " + time : date;
+        weather.classList.toggle("stage-record", Boolean(linked));
+        weather.replaceChildren(document.createTextNode(intro));
+        if (linked) {
+          const link = document.createElement("a");
+          link.href = "#hallPreview";
+          link.textContent = linked;
+          link.setAttribute("aria-haspopup", "dialog");
+          link.addEventListener("click", (event) => {
+            event.preventDefault();
+            hallTrigger = link;
+            hallTarget.textContent = linked;
+            hall.showModal();
+          });
+          weather.append(link, document.createTextNode(outro));
+        }
+        if (save) {
+          const url = new URL(location.href);
+          url.searchParams.set("case", id);
+          history.replaceState(null, "", url);
+        }
+        fit();
+      }
+      function fromUrl() {
+        return Math.max(0, cases.findIndex(([id]) => id === new URLSearchParams(location.search).get("case")));
+      }
+      sel.addEventListener("change", () => show(sel.selectedIndex, true));
+      document.getElementById("prevCase").addEventListener("click", () => show(current - 1, true));
+      document.getElementById("nextCase").addEventListener("click", () => show(current + 1, true));
+      hall.addEventListener("close", () => hallTrigger?.focus());
+      window.addEventListener("resize", fit);
+      window.addEventListener("pageshow", () => show(fromUrl(), false));
+      show(fromUrl(), false);
+    </script>
+  </body>
+</html>

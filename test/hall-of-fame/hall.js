@@ -10,7 +10,7 @@ const metrics={
 };
 const records=[["cold","Coldest"],["heat","Hottest"],["wind","Windiest · sustained"],["gust","Biggest gust"],["daylight","Darkest"]];
 const $=id=>document.getElementById(id);
-const ui=Object.fromEntries(["records","metric","year","day","chart","chartTip","hoverDate","hoverValue","hoverSource","chartTitle","coverage","detail","pickedDate","pickedValue","pickedContext","sort","metricHead","rows","prev","next","pageStatus","zoomIn","zoomOut","zoomReset","zoomRange","pauseKey"].map(id=>[id,$(id)]));
+const ui=Object.fromEntries(["records","metric","year","day","chart","chartTip","hoverDate","hoverValue","chartTitle","coverage","detail","pickedDate","pickedValue","pickedContext","sort","metricHead","rows","prev","next","pageStatus","zoomIn","zoomOut","zoomReset","zoomRange","pauseKey"].map(id=>[id,$(id)]));
 const defaults={metric:"cold",year:"",day:""};
 const clearButtons=[...document.querySelectorAll(".clear-filter")];
 const dayNames={1:"Monday",3:"Wednesday",4:"Thursday",5:"Friday"};
@@ -135,8 +135,6 @@ function paintDetail(){
   if(a[5]!=null)parts.push(fmt(a[5],metrics.daylight)+" of daylight");
   if(a[10]){const [h,minute]=a[10].split(":");parts.push("sunrise "+Number(h)+":"+minute+" a.m.");}
   if(row.day===4)parts.push(row.iso==="2022-11-24"?"Thanksgiving extra game · announced at 7 a.m.":"Thanksgiving extra game · confirmed played");
-  else parts.push("Assumed played · regular schedule");
-  parts.push(a[11]?"ECMWF IFS estimate":"ERA5 weather estimate");
   ui.pickedContext.textContent=parts.join(" · ");
 }
 function updateSelected(row,{sync=true,locate=false}={}){
@@ -237,7 +235,6 @@ function showHover(event){
   if(hovered!==row){hovered=row;requestDraw();}
   ui.hoverDate.textContent=formatFull.format(row.t);
   ui.hoverValue.textContent=m.label+" · "+fmt(row.v[m.index],m);
-  ui.hoverSource.textContent=ui.metric.value==="daylight"?"Calculated daylight":row.v[11]?"ECMWF IFS estimate":"ERA5 weather estimate";
   ui.chartTip.hidden=false;
   const width=ui.chartTip.offsetWidth,height=ui.chartTip.offsetHeight,g=chartGeometry;
   const left=point.x+width+20>g.w?point.x-width-12:point.x+12;

@@ -157,17 +157,16 @@ test("hover previews the date/value without selecting a game or paging the table
   assert.equal(h.elements.get("chartTip").hidden, false);
   assert.equal(h.elements.get("hoverValue").textContent, "Low temperature · " + p.g.v[1] + "°F");
   assert(h.elements.get("hoverDate").textContent.includes(p.g.iso.slice(0, 4)));
-  assert.equal(h.elements.get("hoverSource").textContent, "ERA5 weather estimate");
   assert.equal(h.run("selected.iso"), selected);assert.equal(h.run("page"), page);
   assert(parseFloat(h.elements.get("chartTip").style.left) >= 8);
   h.chart.dispatch("pointerleave");assert(h.elements.get("chartTip").hidden);
 });
 
-test("tooltip labels daylight and fallback data and stays inside the plot", () => {
+test("tooltip uses the current metric and stays inside the plot", () => {
   const h = harness();h.run('ui.metric.value="daylight";draw()');
   const p = h.run("points.at(-1)");
   const hover = () => h.chart.dispatch("pointermove", { pointerType: "mouse", buttons: 0, clientX: p.x + 20, clientY: p.y + 200 });
-  hover();assert.equal(h.elements.get("hoverSource").textContent, "Calculated daylight");
+  hover();assert.equal(h.elements.get("hoverValue").textContent, "Daylight · 52.8 min");
   const tip = h.elements.get("chartTip");
   assert(parseFloat(tip.style.left) + tip.offsetWidth <= 992);
   assert(parseFloat(tip.style.top) + tip.offsetHeight <= 357);
@@ -175,7 +174,7 @@ test("tooltip labels daylight and fallback data and stays inside the plot", () =
   h.run('ui.metric.value="cold";draw()');
   const last = h.run("points.at(-1)");
   h.chart.dispatch("pointermove", { pointerType: "mouse", buttons: 0, clientX: last.x + 20, clientY: last.y + 200 });
-  assert.equal(h.elements.get("hoverSource").textContent, "ECMWF IFS estimate");
+  assert.equal(h.elements.get("hoverValue").textContent, "Low temperature · 47.2°F");
   h.run("zoomBy(.5)");assert(tip.hidden);
 });
 

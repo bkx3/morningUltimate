@@ -1,12 +1,12 @@
 "use strict";
 const metrics={
-  firstPull:{label:"First-pull temperature",index:8,unit:"°F",digits:1,sort:"recent",description:"Temperature at 7 a.m."},
-  cold:{label:"Low temperature",index:1,unit:"°F",digits:1,sort:"low",description:"Lower of the 7 and 8 a.m. readings"},
-  heat:{label:"High temperature",index:2,unit:"°F",digits:1,sort:"high",description:"Higher of the 7 and 8 a.m. readings"},
+  firstPull:{label:"First-pull temperature",index:8,unit:"°F",digits:0,sort:"recent",description:"Temperature at 7 a.m."},
+  cold:{label:"Low temperature",index:1,unit:"°F",digits:0,sort:"low",description:"Lower of the 7 and 8 a.m. readings"},
+  heat:{label:"High temperature",index:2,unit:"°F",digits:0,sort:"high",description:"Higher of the 7 and 8 a.m. readings"},
   wind:{label:"Sustained wind",index:3,unit:" mph",digits:1,sort:"high",description:"Average of the 7 and 8 a.m. wind speeds"},
   gust:{label:"Wind gust",index:4,unit:" mph",digits:1,sort:"high",description:"Larger of the two sampled gusts"},
   daylight:{label:"Daylight",index:5,unit:" min",digits:1,sort:"low",description:"Minutes after sunrise from 7 to 8 a.m."},
-  rain:{label:"Precipitation",index:6,unit:" mm",digits:1,sort:"high",description:"Total over the game hour"},
+  rain:{label:"Precipitation",index:6,unit:" in",digits:3,sort:"high",description:"Total over the game hour"},
   sun:{label:"Solar irradiance",index:7,unit:" W/m²",digits:0,sort:"high",description:"Average sunlight power reaching each square meter from 7 to 8 a.m. (modeled)"},
 };
 const records=[
@@ -17,8 +17,9 @@ const records=[
   ["daylight","Darkest in the archive"],
 ];
 const $=id=>document.getElementById(id);
-const ui=Object.fromEntries(["records","metric","year","day","chart","chartTip","hoverDate","hoverValue","chartTitle","coverage","chartKey","metricKey","sunriseKey","detail","pickedDate","pickedValue","pickedContext","sort","metricHead","rows","prev","next","pageStatus","zoomIn","zoomOut","zoomReset","zoomRange"].map(id=>[id,$(id)]));
-const defaults={metric:"firstPull",year:"",day:""};
+const ui=Object.fromEntries(["records","metric","year","day","chart","chartTip","hoverDate","hoverValue","chartTitle","coverage","chartKey","metricKey","layerKeys","sunriseLabel","sunriseKey","windKey","rainKey","guide","pinMark","hoverMark","detail","pickedDate","pickedValue","pickedContext","sort","metricHead","rows","prev","next","pageStatus","zoomIn","zoomOut","zoomReset","zoomRange"].map(id=>[id,$(id)]));
+const PAST_YEAR="past-year";
+const defaults={metric:"firstPull",year:PAST_YEAR,day:""};
 const clearButtons=[...document.querySelectorAll(".clear-filter")];
 const dayNames={1:"Monday",3:"Wednesday",4:"Thursday",5:"Friday"};
 const formatFull=new Intl.DateTimeFormat("en-US",{weekday:"long",month:"long",day:"numeric",year:"numeric",timeZone:"UTC"});
@@ -26,7 +27,15 @@ const formatShort=new Intl.DateTimeFormat("en-US",{month:"short",day:"numeric",y
 const formatAxis=new Intl.DateTimeFormat("en-US",{month:"short",timeZone:"UTC"});
 const pageSize=10;
 let games=[],shown=[],chron=[],sorted=[],selected=null,selectedIndex=-1,page=0,points=[];
-let ready=false, chartGeometry=null, hovered=null;
+let ready=false, chartGeometry=null, hovered=null, pinnedTipOpen=false;
+const pointForGame=new Map();
+let sunrisePreference=null;
+const stripHeight=80;
+const weatherStrips={
+  sunrise:{title:"Sunrise · a.m. Pacific",color:"--sunrise"},
+  wind:{title:"Sustained wind · mph",color:"--wind"},
+  rain:{title:"Rain · in",color:"--rain"},
+};
 const ctx=ui.chart.getContext("2d");
 // Safari can target GestureEvents at the document and omit their coordinates.
 // Track the pointer on the window, including when the chart scrolls underneath it.
@@ -52,18 +61,38 @@ let drawFrame=0, lastSafariGesture=-Infinity;
 const zoomLabel=new Intl.DateTimeFormat("en-US",{month:"short",day:"numeric",year:"numeric",timeZone:"UTC"});
 const tickDate=new Intl.DateTimeFormat("en-US",{month:"short",day:"numeric",timeZone:"UTC"});
 let visibleChron=[];
+const YEAR_SPAN=365*DAY;
+function rollingYear(now){
+  // Archive dates are Pacific civil dates represented as UTC midnight.
+  const parts=new Intl.DateTimeFormat("en-US",{timeZone:"America/Los_Angeles",year:"numeric",month:"numeric",day:"numeric"}).formatToParts(now);
+  const date=Object.fromEntries(parts.map(part=>[part.type,part.value]));
+  const tomorrow=Date.UTC(+date.year,+date.month-1,+date.day+1);
+  return [tomorrow-YEAR_SPAN,tomorrow-1];
+}
+const pastYearDomain=rollingYear(new Date());
 function fullDomain(){
+  if(ui.year.value===PAST_YEAR)return pastYearDomain;
   const y=Number(ui.year.value);
   return y?[Date.UTC(y,0,1),Date.UTC(y+1,0,1)-1]:[games[0].t,games.at(-1).t];
+}
+// Past year is also an entry point to the archive. Let an outward pinch
+// or the minus button continue straight into the multi-year view.
+function zoomBounds(){
+  return ui.year.value===PAST_YEAR
+    ? [Math.min(games[0].t,pastYearDomain[0]),Math.max(games.at(-1).t,pastYearDomain[1])]
+    : fullDomain();
 }
 function clamp(n,a,b){return Math.min(b,Math.max(a,n));}
 function isZoomed(){return !!view&&view.span<fullDomain()[1]-fullDomain()[0]-DAY/100;}
 function setView(start,span){
   hideHover();
+  const expand=ui.year.value===PAST_YEAR&&span>YEAR_SPAN;
+  if(expand)ui.year.value="";
   const [lo,hi]=fullDomain();
   span=clamp(span,Math.min(14*DAY,hi-lo),hi-lo);
   view={start:clamp(start,lo,hi-span),span};
-  requestDraw();
+  if(expand)filter(selected?.iso,{keepView:true});
+  else requestDraw();
 }
 function requestDraw(){if(!drawFrame)drawFrame=requestAnimationFrame(()=>{drawFrame=0;draw();});}
 function resetView(){cancelInteractions();view=null;draw();}
@@ -77,14 +106,14 @@ function visibleDomain(){
 function zoomBy(factor,at=.5){
   if(!ready)return;
   const [a,b]=visibleDomain(),anchor=a+(b-a)*at;
-  const [lo,hi]=fullDomain();
+  const [lo,hi]=zoomBounds();
   const span=clamp((b-a)*factor,Math.min(14*DAY,hi-lo),hi-lo);
   setView(anchor-span*at,span);
 }
 function zoomControls(t0,t1){
   const span=t1-t0;
   ui.chart.classList.toggle("zoomed",isZoomed());
-  ui.zoomOut.disabled=!isZoomed();
+  ui.zoomOut.disabled=ui.year.value!==PAST_YEAR&&!isZoomed();
   ui.zoomReset.hidden=!isZoomed();
   ui.zoomIn.disabled=span<=14*DAY+.1;
   ui.zoomRange.textContent=zoomLabel.format(Math.floor(t0/DAY)*DAY)+" to "+zoomLabel.format(Math.floor(t1/DAY)*DAY);
@@ -145,21 +174,27 @@ function paintDetail(){
   if(a[5]!=null)parts.push(formatGameValue(a[5],metrics.daylight)+" of daylight");
   if(a[10]){const [h,minute]=a[10].split(":");parts.push("sunrise "+Number(h)+":"+minute+" a.m.");}
   if(row.day===4)parts.push(row.iso==="2022-11-24"?"Thanksgiving extra game · announced at 7 a.m.":"Thanksgiving extra game · confirmed played");
+  if(ui.metric.value==="firstPull")parts.push(...weatherReadings(row));
   ui.pickedContext.textContent=parts.join(" · ");
 }
 function updateSelected(row,{sync=true,locate=false}={}){
   if(!row)return;
+  hideHover();
   selected=row;selectedIndex=chron.findIndex(g=>g.iso===row.iso);
   if(locate){const i=sorted.findIndex(g=>g.iso===row.iso);if(i>=0)page=Math.floor(i/pageSize);}
   paintDetail();draw();paintTable();
   if(sync)writeURL();
 }
-function filter(preferred){
-  cancelInteractions();
-  if(activeYear!==ui.year.value){activeYear=ui.year.value;view=null;}
+function filter(preferred,{keepView=false}={}){
+  if(!keepView){
+    cancelInteractions();
+    if(activeYear!==ui.year.value)view=null;
+  }
+  activeYear=ui.year.value;
   const k=ui.metric.value,m=metrics[k];
   for(const b of clearButtons)b.hidden=ui[b.dataset.clear].value===defaults[b.dataset.clear];
-  shown=games.filter(g=>(!ui.year.value||g.iso.slice(0,4)===ui.year.value)&&(!ui.day.value||g.day===Number(ui.day.value)));
+  const [from,to]=fullDomain();
+  shown=games.filter(g=>g.t>=from&&g.t<=to&&(!ui.day.value||g.day===Number(ui.day.value)));
   chron=shown.filter(g=>g.v[m.index]!=null);
   sorted=[...chron].sort((a,b)=>{
     const s=ui.sort.value;
@@ -234,32 +269,83 @@ function drawSunriseBand(t0,t1,px,x0,x1,y0,y1,col){
   }
 }
 
+function weatherReadings(row,all=false){
+  const parts=[];
+  if(all||ui.windKey.checked)parts.push("Wind "+fmt(row.v[metrics.wind.index],metrics.wind));
+  if(all)parts.push("Gust "+fmt(row.v[metrics.gust.index],metrics.gust));
+  if(all||ui.rainKey.checked)parts.push("Rain "+fmt(row.v[metrics.rain.index],metrics.rain));
+  return parts;
+}
+function drawWeatherStrip(key,top,x0,x1,px,col){
+  const layer=weatherStrips[key], sunrise=key==="sunrise";
+  const index=sunrise?10:metrics[key].index;
+  const step=key==="wind"?5:.05;
+  const upper=sunrise?480:Math.max(step,Math.ceil(Math.max(...chron.map(g=>g.v[index]??0))/step)*step);
+  const lower=sunrise?330:0;
+  const highY=top+20, lowY=top+stripHeight-5;
+  const y=value=>sunrise?highY+(value-lower)/(upper-lower)*(lowY-highY):lowY-value/upper*(lowY-highY);
+  ctx.fillStyle=col(layer.color);ctx.textAlign="left";ctx.fillText(layer.title,x0,top+8);
+  ctx.fillStyle=col("--dim");ctx.textAlign="right";
+  ctx.fillText(sunrise?"5:30":upper.toLocaleString("en-US"),x0-8,highY);
+  ctx.fillText(sunrise?"8:00":"0",x0-8,lowY);
+  ctx.strokeStyle=col("--edge");ctx.beginPath();ctx.moveTo(x0,lowY);ctx.lineTo(x1,lowY);ctx.stroke();
+  ctx.strokeStyle=ctx.fillStyle=col(layer.color);
+  ctx.globalAlpha=visibleChron.length>1000?.45:.8;
+  ctx.beginPath();
+  for(const g of visibleChron){
+    const reading=g.v[index];
+    if(reading==null)continue;
+    const x=px(g.t);
+    if(key==="rain"){
+      if(reading>0){ctx.moveTo(x,lowY);ctx.lineTo(x,y(reading));}
+    }else{
+      const value=sunrise?Number(reading.slice(0,2))*60+Number(reading.slice(3,5))+Number(reading.slice(6))/60:reading;
+      const cy=y(value);ctx.moveTo(x+1.5,cy);ctx.arc(x,cy,1.5,0,2*Math.PI);
+    }
+  }
+  if(key==="rain")ctx.stroke();else ctx.fill();
+  ctx.globalAlpha=1;
+}
+
 function draw(){
   if(!ctx||!ready)return;
+  const [t0,t1]=visibleDomain();
+  const firstPull=ui.metric.value==="firstPull", detailed=t1-t0<=5*365.25*DAY;
+  const sunriseOn=firstPull&&(sunrisePreference??detailed);
+  ui.sunriseKey.checked=sunriseOn;
+  ui.sunriseLabel.textContent=sunriseOn&&detailed?"Sunrise (right axis · Pacific)":"Sunrise (Pacific)";
+  ui.chartKey.hidden=!chron.length;
+  ui.layerKeys.hidden=!firstPull;
+  const strips=[];
+  if(firstPull&&chron.length){
+    if(sunriseOn&&!detailed)strips.push("sunrise");
+    if(ui.windKey.checked)strips.push("wind");
+    if(ui.rainKey.checked)strips.push("rain");
+  }
+  const extraHeight=strips.length*stripHeight;
+  ui.chart.style.height=extraHeight?"calc(var(--plot-height) + "+extraHeight+"px)":"";
   const box=ui.chart.getBoundingClientRect();if(box.width<50||box.height<50)return;
   const dpr=Math.min(devicePixelRatio||1,2),w=box.width,h=box.height;
   if(ui.chart.width!==Math.round(w*dpr)||ui.chart.height!==Math.round(h*dpr)){ui.chart.width=Math.round(w*dpr);ui.chart.height=Math.round(h*dpr);}
   ctx.setTransform(dpr,0,0,dpr,0,0);
-  ctx.clearRect(0,0,w,h);points=[];chartGeometry=null;
+  ctx.clearRect(0,0,w,h);points=[];pointForGame.clear();chartGeometry=null;
   const cs=getComputedStyle(document.documentElement), col=k=>cs.getPropertyValue(k).trim();
-  const firstPull=ui.metric.value==="firstPull";
-  ui.chartKey.hidden=!chron.length;
-  ui.sunriseKey.hidden=!firstPull;
-  if(!chron.length){const [t0,t1]=visibleDomain();zoomControls(t0,t1);visibleChron=[];ctx.fillStyle=col("--dim");ctx.font="14px system-ui";ctx.fillText("No data for these filters.",14,30);return;}
-  const [t0,t1]=visibleDomain();zoomControls(t0,t1);
-  const showSunrise=firstPull&&t1-t0<=5*365.25*DAY;
-  ui.sunriseKey.style.visibility=showSunrise?"visible":"hidden";
-  const m=metrics[ui.metric.value], x0=54,x1=w-(firstPull?45:13),y0=16,y1=h-29;
+  zoomControls(t0,t1);
+  if(!chron.length){visibleChron=[];paintGuide();ctx.fillStyle=col("--dim");ctx.font="14px system-ui";ctx.fillText("No data for these filters.",14,30);return;}
+  const showSunrise=sunriseOn&&detailed;
+  const m=metrics[ui.metric.value], x0=54,x1=w-(firstPull?45:13),y0=16,y1=h-extraHeight-29;
   visibleChron=chron.filter(g=>g.t>=t0&&g.t<=t1);
   // Keep the vertical scale steady while moving through dates. Re-scaling it on
   // every horizontal movement makes points appear to jump under the cursor.
-  const vals=chron.map(g=>g.v[m.index]), a=Math.min(...vals), z=Math.max(...vals), raw=Math.max(1,(z-a)/4);
+  const vals=chron.map(g=>g.v[m.index]), a=Math.min(...vals), z=Math.max(...vals);
+  const raw=Math.max(m===metrics.rain ? 0.01 : 1,(z-a)/4);
   const daylightOnly = ui.metric.value === "daylight";
-  const step = daylightOnly ? 15 : ([1,2,5,10,15,20,25,50,100].find(i=>i>=raw) ?? Math.ceil(raw/100)*100);
+  const step = daylightOnly ? 15 : ([.01,.02,.05,.1,.2,.5,1,2,5,10,15,20,25,50,100].find(i=>i>=raw) ?? Math.ceil(raw/100)*100);
   const lo = daylightOnly ? 0 : Math.floor(a/step)*step;
   const hi = daylightOnly ? 60 : Math.max(lo+step,Math.ceil(z/step)*step);
   const px=t=>x0+(t-t0)/(t1-t0)*(x1-x0), py=v=>y1-(v-lo)/(hi-lo)*(y1-y0);
-  chartGeometry={x0,x1,y0,y1,w,h};
+  const radius=visibleChron.length>1000?1.7:visibleChron.length>270?2.25:3;
+  chartGeometry={x0,x1,y0,y1,bottom:h-29,w,h,radius};
   ctx.font="11px system-ui";ctx.textBaseline="middle";ctx.strokeStyle=col("--edge");ctx.fillStyle=col("--dim");
   if(t0<pauseEnd&&t1>pauseStart){
     const l=px(Math.max(t0,pauseStart)), r=px(Math.min(t1,pauseEnd));
@@ -267,45 +353,109 @@ function draw(){
     if(r-l>86){ctx.fillStyle=col("--accent");ctx.textAlign="center";ctx.fillText("COVID pause",(l+r)/2,y0+12);}
     ctx.fillStyle=col("--dim");
   }
-  for(let v=lo;v<=hi;v+=step){const y=py(v);ctx.beginPath();ctx.moveTo(x0,y);ctx.lineTo(x1,y);ctx.stroke();ctx.textAlign="right";ctx.fillText(String(v),x0-8,y);}
+  for(let v=lo;v<=hi;v+=step){const y=py(v);ctx.beginPath();ctx.moveTo(x0,y);ctx.lineTo(x1,y);ctx.stroke();ctx.textAlign="right";ctx.fillText(v.toLocaleString("en-US"),x0-8,y);}
   if(showSunrise)drawSunriseBand(t0,t1,px,x0,x1,y0,y1,col);
+  strips.forEach((key,i)=>drawWeatherStrip(key,y1+4+i*stripHeight,x0,x1,px,col));
   ctx.fillStyle=col("--dim");
-  for(const [t,label] of ticks(t0,t1,w)){const x=px(t);ctx.textAlign=x>x1-20?"right":x<x0+20?"left":"center";ctx.fillText(label,x,y1+15);}
-  const radius=chron.length>1000?1.7:chron.length>270?2.25:3.0;
-  ctx.fillStyle=col(daylightOnly ? "--sunrise" : "--dot");ctx.globalAlpha=chron.length>1000?.39:.59;ctx.beginPath();
-  for(const g of visibleChron){const x=px(g.t),y=py(g.v[m.index]);points.push({x,y,g});ctx.moveTo(x+radius,y);ctx.arc(x,y,radius,0,Math.PI*2);}
+  for(const [t,label] of ticks(t0,t1,w)){const x=px(t);ctx.textAlign=x>x1-20?"right":x<x0+20?"left":"center";ctx.fillText(label,x,h-14);}
+  ctx.fillStyle=col(daylightOnly ? "--sunrise" : "--dot");ctx.globalAlpha=visibleChron.length>1000?.39:.59;ctx.beginPath();
+  for(const g of visibleChron){
+    const x=px(g.t),y=py(g.v[m.index]);
+    const point={x,y,g};
+    points.push(point);pointForGame.set(g,point);
+    ctx.moveTo(x+radius,y);ctx.arc(x,y,radius,0,Math.PI*2);
+  }
   ctx.fill();ctx.globalAlpha=1;
-  const preview=points.find(p=>p.g===hovered);
-  if(preview){ctx.strokeStyle=col("--accent");ctx.lineWidth=2;ctx.beginPath();ctx.arc(preview.x,preview.y,5,0,2*Math.PI);ctx.stroke();ctx.lineWidth=1;}
-  if(selected&&selected.t>=t0&&selected.t<=t1){const x=px(selected.t),y=py(selected.v[m.index]);ctx.strokeStyle=col("--accent");ctx.lineWidth=1.5;ctx.beginPath();ctx.setLineDash([3,4]);ctx.moveTo(x,y0);ctx.lineTo(x,y1);ctx.stroke();ctx.setLineDash([]);ctx.beginPath();ctx.arc(x,y,6,0,2*Math.PI);ctx.fillStyle=col("--sheet");ctx.fill();ctx.stroke();ctx.lineWidth=1;}
+  paintGuide();
 }
-function nearestPoint(event,radius=Infinity){
+function placeMarker(marker,point){
+  marker.hidden=!point;
+  if(point){marker.style.left=point.x+"px";marker.style.top=point.y+"px";}
+}
+function paintGuide(){
+  const pin=pointForGame.get(selected), preview=pointForGame.get(hovered);
+  placeMarker(ui.pinMark,pin);
+  placeMarker(ui.hoverMark,preview);
+  const focus=preview??pin;
+  ui.guide.hidden=!focus;
+  if(!focus)return;
+  ui.guide.style.left=focus.x+"px";
+  ui.guide.style.top=chartGeometry.y0+"px";
+  ui.guide.style.height=(chartGeometry.bottom-chartGeometry.y0)+"px";
+}
+// The archive is chronological. Look up the nearest date using x alone.
+function nearestPoint(event,directHit=false){
   if(!chartGeometry||!points.length)return null;
   const b=ui.chart.getBoundingClientRect(),x=event.clientX-b.left,y=event.clientY-b.top;
-  const {x0,x1,y0,y1}=chartGeometry;if(x<x0-8||x>x1+8||y<y0-8||y>y1+8)return null;
-  const distance=p=>(p.x-x)**2+(p.y-y)**2;
-  const best=points.reduce((a,p)=>distance(p)<distance(a)?p:a,points[0]);
-  return distance(best)<=radius*radius?best:null;
+  const {x0,x1,y0,bottom}=chartGeometry;
+  if(x<x0-5||x>x1+5||y<y0-5||y>bottom+5)return null;
+  let lo=0,hi=points.length;
+  while(lo<hi){
+    const mid=(lo+hi)>>>1;
+    if(points[mid].x<x)lo=mid+1;else hi=mid;
+  }
+  const before=points[Math.max(0,lo-1)],after=points[Math.min(lo,points.length-1)];
+  let best=x-before.x<=after.x-x?before:after;
+  // At archive scale several dates share a screen pixel. A click directly on
+  // an outlier still belongs to that visible dot, even if another date is closer in x.
+  if(directHit){
+    const hitRadius=chartGeometry.radius+1;
+    let distance=hitRadius**2;
+    let first=lo;
+    while(first>0&&points[first-1].x>=x-hitRadius)first--;
+    for(let i=first;i<points.length&&points[i].x<=x+hitRadius;i++){
+      const p=points[i], d=(p.x-x)**2+(p.y-y)**2;
+      if(d<distance){distance=d;best=p;}
+    }
+  }
+  return best;
+}
+function clearHover(){
+  if(!pinnedTipOpen)ui.chartTip.hidden=true;
+  if(hovered){hovered=null;paintGuide();}
 }
 function hideHover(){
-  const previous=hovered;hovered=null;ui.chartTip.hidden=true;
-  if(previous)requestDraw();
+  pinnedTipOpen=false;
+  clearHover();
+}
+function wideView(){
+  const [start,end]=visibleDomain();
+  return end-start>YEAR_SPAN;
 }
 function showHover(event){
-  if(event.pointerType==="touch"||event.buttons||drag||touch||safariGesture)return hideHover();
-  const point=nearestPoint(event,14);if(!point)return hideHover();
+  if(event.pointerType==="touch"||event.buttons||drag||touch||safariGesture)return clearHover();
+  const point=nearestPoint(event);
+  if(!point)return clearHover();
+  if(hovered===point.g)return;
+  hovered=point.g;paintGuide();
+  if(!wideView())showGameTip(point);
+  else if(!pinnedTipOpen)ui.chartTip.hidden=true;
+}
+function openSelectedTip(){
+  const point=pointForGame.get(selected);
+  if(!point||!wideView())return;
+  pinnedTipOpen=true;
+  showGameTip(point);
+}
+function showGameTip(point){
   const row=point.g,m=metrics[ui.metric.value];
-  if(hovered!==row){hovered=row;requestDraw();}
-  ui.hoverDate.textContent=formatFull.format(row.t);
-  ui.hoverValue.textContent=m.label+" · "+formatGameValue(row.v[m.index],m);
-  if(ui.metric.value==="firstPull"){
-    const readings=["7 a.m. "+fmt(row.v[8],metrics.firstPull)];
-    if(row.v[9]!=null)readings.push("8 a.m. "+fmt(row.v[9],metrics.firstPull));
-    const daylight = row.v[metrics.daylight.index];
-    if(daylight != null)readings.push(formatGameValue(daylight,metrics.daylight)+" of daylight");
-    if(row.v[10])readings.push("Sunrise "+row.v[10].slice(0,5).replace(/^0/,"")+" a.m.");
-    ui.hoverValue.textContent=readings.join(" · ");
+  const groups=[];
+  const inSummary=pinnedTipOpen&&[metrics.daylight,metrics.wind,metrics.gust,metrics.rain].includes(m);
+  if(m!==metrics.firstPull&&!inSummary)groups.push(m.label+" · "+formatGameValue(row.v[m.index],m));
+  if(m===metrics.firstPull||pinnedTipOpen){
+    const temps=["7 a.m. "+fmt(row.v[8],metrics.firstPull)];
+    if(row.v[9]!=null)temps.push("8 a.m. "+fmt(row.v[9],metrics.firstPull));
+    groups.push(temps.join(" · "));
+    const light=[];
+    const daylight=row.v[metrics.daylight.index];
+    if(daylight!=null)light.push(formatGameValue(daylight,metrics.daylight)+" of daylight");
+    if(row.v[10])light.push("Sunrise "+row.v[10].slice(0,5).replace(/^0/,"")+" a.m.");
+    if(light.length)groups.push(light.join(" · "));
+    const weather=weatherReadings(row,pinnedTipOpen);
+    if(weather.length)groups.push(weather.join(" · "));
   }
+  ui.hoverDate.textContent=formatFull.format(row.t);
+  ui.hoverValue.textContent=groups.join(pinnedTipOpen?"\n":" · ");
   ui.chartTip.hidden=false;
   const width=ui.chartTip.offsetWidth,height=ui.chartTip.offsetHeight,g=chartGeometry;
   const left=point.x+width+20>g.w?point.x-width-12:point.x+12;
@@ -313,16 +463,32 @@ function showHover(event){
   ui.chartTip.style.left=clamp(left,8,Math.max(8,g.w-width-8))+"px";
   ui.chartTip.style.top=clamp(top,8,Math.max(8,g.h-height-8))+"px";
 }
+for(const key of [ui.sunriseKey,ui.windKey,ui.rainKey]){
+  key.addEventListener("change",()=>{
+    if(key===ui.sunriseKey)sunrisePreference=key.checked;
+    hideHover();draw();paintDetail();
+  });
+}
 ui.chart.addEventListener("pointermove",showHover);
-ui.chart.addEventListener("pointerleave",hideHover);
+ui.chart.addEventListener("pointerleave",clearHover);
+window.addEventListener("pointerdown",event=>{
+  if(pinnedTipOpen&&event.target!==ui.chart)hideHover();
+},{capture:true});
+ui.chart.addEventListener("blur",hideHover);
 ui.chart.addEventListener("pointerdown",hideHover);
 window.addEventListener("scroll",hideHover,{capture:true,passive:true});
 ui.chart.addEventListener("click",event=>{
   if(Date.now()<ignoreClickUntil)return;
-  const point=nearestPoint(event);if(point)updateSelected(point.g,{locate:true});
+  const point=nearestPoint(event,true);
+  if(!point)return;
+  updateSelected(point.g,{locate:true});
+  openSelectedTip();
 });
 ui.chart.addEventListener("keydown",event=>{
   if(event.key==="Escape"){hideHover();return;}
+  if((event.key==="Enter"||event.key===" ")&&wideView()){
+    event.preventDefault();openSelectedTip();return;
+  }
   if(["+","=","-","0"].includes(event.key)){event.preventDefault();if(event.key==="0")resetView();else zoomBy(event.key==="-"?1.8:1/1.8);return;}
   if(!["ArrowLeft","ArrowRight","Home","End"].includes(event.key)||!visibleChron.length)return;
   event.preventDefault();
@@ -389,7 +555,7 @@ ui.chart.addEventListener("touchmove",e=>{
   if(!ready||!chartGeometry)return;
   if(e.touches.length===2){
     e.preventDefault();if(touch?.kind!=="pinch")touch=startPinch(e.touches);
-    const p=pinchTouches(e.touches),[lo,hi]=fullDomain(),span=clamp(touch.span*touch.dist/Math.max(1,p.dist),Math.min(14*DAY,hi-lo),hi-lo);
+    const p=pinchTouches(e.touches),[lo,hi]=zoomBounds(),span=clamp(touch.span*touch.dist/Math.max(1,p.dist),Math.min(14*DAY,hi-lo),hi-lo);
     setView(touch.anchor-span*frac(p.mid),span);ignoreClickUntil=Date.now()+500;
   }else if(e.touches.length===1&&touch?.kind==="pan"){
     const f=e.touches[0],dx=f.clientX-touch.x,dy=f.clientY-touch.y;
@@ -422,7 +588,7 @@ window.addEventListener("gesturechange",e=>{
   if(touch?.kind==="pinch")return;
   if(!safariGesture)beginSafariGesture({scale:1},position);
   const scale=e.scale>0?e.scale:1;
-  const [lo,hi]=fullDomain(),span=clamp(safariGesture.span*safariGesture.scale/scale,Math.min(14*DAY,hi-lo),hi-lo);
+  const [lo,hi]=zoomBounds(),span=clamp(safariGesture.span*safariGesture.scale/scale,Math.min(14*DAY,hi-lo),hi-lo);
   setView(safariGesture.anchor-span*safariGesture.at,span);
   ignoreClickUntil=Date.now()+500;
 },{capture:true,passive:false});
@@ -430,11 +596,17 @@ window.addEventListener("gestureend",e=>{
   if(!safariGesture)return;
   e.preventDefault();safariGesture=null;lastSafariGesture=performance.now();ignoreClickUntil=Date.now()+500;
 },{capture:true,passive:false});
+function readGame(values){
+  const v=values.slice(), index=metrics.rain.index;
+  if(v[index]!=null)v[index]/=25.4; // Source mm to display inches, before scaling or rounding.
+  const iso=v[0], t=Date.parse(iso+"T00:00:00Z");
+  return {v,iso,t,day:new Date(t).getUTCDay()};
+}
 async function start(){
   const response=await fetch("./games.json?v=june1999");
   if(!response.ok)throw new Error("Archive unavailable");
   const all=await response.json();
-  games=all.map(v=>{const t=Date.parse(v[0]+"T00:00:00Z");return {v,iso:v[0],t,day:new Date(t).getUTCDay()};});
+  games=all.map(readGame);
   for(const [k,m] of Object.entries(metrics)){
     const name = k === "sun" ? m.label+" ("+m.unit.trim()+")" : m.label;
     appendOption(ui.metric,k,name);
@@ -444,13 +616,15 @@ async function start(){
   ui.metric.value=Object.hasOwn(metrics,key)?key:defaults.metric;
   const year = q.get("year");
   const years = Array.from(ui.year.options, option=>option.value);
-  if(year && years.includes(year)){
+  if(year==="all"){
+    ui.year.value="";
+  }else if(year && years.includes(year)){
     ui.year.value = year;
-  }else if(ui.metric.value === defaults.metric && year !== "all"){
+  }else if(ui.metric.value === defaults.metric && !year && q.has("date")){
     const dateYear = q.get("date")?.slice(0,4);
-    ui.year.value = years.includes(dateYear) ? dateYear : games.at(-1).iso.slice(0,4);
+    ui.year.value = years.includes(dateYear) ? dateYear : PAST_YEAR;
   }else{
-    ui.year.value = "";
+    ui.year.value = ui.metric.value===defaults.metric ? PAST_YEAR : "";
   }
   if(["1","3","4","5"].includes(q.get("day")))ui.day.value=q.get("day");
   if(["recent","old","high","low"].includes(q.get("sort")))ui.sort.value=q.get("sort");

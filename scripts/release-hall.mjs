@@ -1,4 +1,4 @@
-// Prepare the reviewed Hall of Fame for GitHub Pages. Inspect the diff before pushing.
+// Prepare the reviewed MU Almanac for GitHub Pages. Inspect the diff before pushing.
 import { copyFile, mkdir, readFile, writeFile } from "node:fs/promises";
 
 const preview = new URL("../test/hall-of-fame/", import.meta.url);

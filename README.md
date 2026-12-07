@@ -10,8 +10,8 @@ There is no compilation or production build: GitHub Pages serves the committed f
 
 - Production: `/` (`index.html`). Explicit launch approval is required to replace it.
 - Homepage design preview: `/test/` (`test/index.html`). These are sample scenarios, not live forecasts.
-- Live Hall of Fame: [/hall-of-fame/](https://morningultimate.com/hall-of-fame/). Prepare an approved update with `node scripts/release-hall.mjs`.
-- Hall of Fame preview: `/test/hall-of-fame/`. The archive comes from its local `games.json`.
+- Live site: [MU Almanac](https://morningultimate.com/hall-of-fame/). Prepare an approved update with `node scripts/release-hall.mjs`.
+- [MU Almanac preview](https://morningultimate.com/test/hall-of-fame/). The archive comes from its local `games.json`.
 
 Run the checks with Node 22 or newer and Python 3.10 or newer:
 

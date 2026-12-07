@@ -187,7 +187,7 @@ snapshot. Its retrieval receipts are in `data/archive/backfill-provenance.json`.
 
 When the founding month/day or schedule-change dates are confirmed, update the
 history fields in `schedule-exceptions.json`. Any change to weather coverage needs
-its own candidate export and review. Keep the Hall of Fame header title-only.
+its own candidate export and review. Keep the MU Almanac header title-only.
 
 `node scripts/check.mjs` protects the current count, ordering, exceptions, COVID gap,
 schema and recovered source hashes, then reproduces every site row with the offline

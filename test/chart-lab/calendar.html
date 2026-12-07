@@ -71,7 +71,7 @@ h1{font-size:clamp(2.1rem,6vw,4.1rem);line-height:1.05;letter-spacing:-.055em;ma
 <div class="readings" id="readings"></div>
 </div>
 <div class="records" id="records"></div>
-<p class="foot"><a href="../hall-of-fame/">Explore the full archive</a></p>
+<p class="foot"><a href="../hall-of-fame/">MU Almanac</a></p>
 <script>
 "use strict";
 const $ = id => document.getElementById(id);
@@ -118,7 +118,7 @@ function show(iso){
   span(out,"7 a.m. "+format(row[8],"°F"));span(out,"Rain "+format(row[6]," in"));span(out,"Gust "+format(row[4]," mph"));
   if(row[10])span(out,"Sunrise "+row[10].slice(0,5).replace(/^0/,"")+" a.m. PT");
   if(extras.has(iso))span(out,extras.get(iso));
-  const link=document.createElement("a");link.textContent="Game details";
+  const link=document.createElement("a");link.textContent="Open this date in MU Almanac";
   link.href="../hall-of-fame/?year="+iso.slice(0,4)+"&date="+iso+"#explore";out.append(link);
 }
 function pin(iso,focus=false){

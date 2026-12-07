@@ -74,7 +74,7 @@ For connector deployment, build a tree on the latest main tree using only review
 files, create a commit with current main as parent, then update main with an
 expected-head check. If it fails, read and reconcile the new head; never force it.
 
-## Publishing the Hall of Fame
+## Publishing MU Almanac
 
 Production serves its own HTML, JavaScript and archive from `hall-of-fame/`. Stage
 future changes in `test/hall-of-fame/`. To release a reviewed version, run
@@ -105,7 +105,7 @@ The first public Hall of Fame release uses the staging version at `4ae0e0e`.
   normal behavior automatically. Test before/at/after expiry and across DST.
 - [ ] Separate 8 a.m. starts, announcement vs. confirmed play, and modeled weather
   vs. airport observations. Serve prepared local data, not a visitor weather API call.
-- [ ] Keep private archives and contact info out. Review final Hall of Fame path,
+- [ ] Keep private archives and contact info out. Review MU Almanac path,
   links, canonical URL, staging badges, indexing and sitemap intentionally.
 - [ ] Record the release commit, verify production and retain a rollback commit.
 

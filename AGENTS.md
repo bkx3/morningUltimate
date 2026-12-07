@@ -3,9 +3,9 @@
 - Read `README.md`, `docs/DEVELOPMENT.md` and `docs/ARCHIVE.md` before changing the site.
 - `/` and `/hall-of-fame/` are live. Stage further design changes under `test/`
   until Brian approves release. A push to `main` publishes both trees, so check the complete diff.
-- Preserve the approved homepage design, regular-weight Hall of Fame filters,
+- Preserve the approved homepage design, regular-weight MU Almanac filters,
   reserved space for small × controls, and the existing record-first order.
-- Keep the Hall of Fame header to the title alone: no eyebrow, subtitle or introductory paragraph.
+- Keep the MU Almanac header to the title alone: no eyebrow, subtitle or introductory paragraph.
 - The game began in 1999. Use “Playing since 1999.” The founding month/day and schedule-expansion dates remain unconfirmed.
 - Scope weather superlatives to the archive. The original snapshot begins in December 2001, with backfills through June 1999. Use today's M/W/F comparison baseline and document how historical weekdays and venues evolved.
 - Run `node scripts/check.mjs` and `node --test tests/*.test.mjs` for chart changes.

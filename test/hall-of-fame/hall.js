@@ -17,7 +17,7 @@ const records=[
   ["daylight","Darkest in the archive"],
 ];
 const $=id=>document.getElementById(id);
-const ui=Object.fromEntries(["records","metric","year","day","chart","chartTip","hoverDate","hoverValue","chartTitle","coverage","chartKey","metricKey","sunriseKey","detail","pickedDate","pickedValue","pickedContext","sort","metricHead","rows","prev","next","pageStatus","zoomIn","zoomOut","zoomReset","zoomRange"].map(id=>[id,$(id)]));
+const ui=Object.fromEntries(["records","metric","year","day","chart","chartTip","hoverDate","hoverValue","chartTitle","coverage","chartKey","metricKey","layerKeys","sunriseLabel","sunriseKey","windKey","rainKey","guide","pinMark","hoverMark","detail","pickedDate","pickedValue","pickedContext","sort","metricHead","rows","prev","next","pageStatus","zoomIn","zoomOut","zoomReset","zoomRange"].map(id=>[id,$(id)]));
 const defaults={metric:"firstPull",year:"",day:""};
 const clearButtons=[...document.querySelectorAll(".clear-filter")];
 const dayNames={1:"Monday",3:"Wednesday",4:"Thursday",5:"Friday"};
@@ -27,6 +27,14 @@ const formatAxis=new Intl.DateTimeFormat("en-US",{month:"short",timeZone:"UTC"})
 const pageSize=10;
 let games=[],shown=[],chron=[],sorted=[],selected=null,selectedIndex=-1,page=0,points=[];
 let ready=false, chartGeometry=null, hovered=null;
+const pointForGame=new Map();
+let sunrisePreference=null;
+const stripHeight=80;
+const weatherStrips={
+  sunrise:{title:"Sunrise · a.m. Pacific",color:"--sunrise"},
+  wind:{title:"Sustained wind · mph",color:"--wind"},
+  rain:{title:"Rain · mm",color:"--rain"},
+};
 const ctx=ui.chart.getContext("2d");
 // Safari can target GestureEvents at the document and omit their coordinates.
 // Track the pointer on the window, including when the chart scrolls underneath it.
@@ -145,10 +153,12 @@ function paintDetail(){
   if(a[5]!=null)parts.push(formatGameValue(a[5],metrics.daylight)+" of daylight");
   if(a[10]){const [h,minute]=a[10].split(":");parts.push("sunrise "+Number(h)+":"+minute+" a.m.");}
   if(row.day===4)parts.push(row.iso==="2022-11-24"?"Thanksgiving extra game · announced at 7 a.m.":"Thanksgiving extra game · confirmed played");
+  if(ui.metric.value==="firstPull")parts.push(...weatherReadings(row));
   ui.pickedContext.textContent=parts.join(" · ");
 }
 function updateSelected(row,{sync=true,locate=false}={}){
   if(!row)return;
+  hideHover();
   selected=row;selectedIndex=chron.findIndex(g=>g.iso===row.iso);
   if(locate){const i=sorted.findIndex(g=>g.iso===row.iso);if(i>=0)page=Math.floor(i/pageSize);}
   paintDetail();draw();paintTable();
@@ -234,22 +244,70 @@ function drawSunriseBand(t0,t1,px,x0,x1,y0,y1,col){
   }
 }
 
+function weatherReadings(row){
+  const parts=[];
+  if(ui.windKey.checked)parts.push("Wind "+fmt(row.v[metrics.wind.index],metrics.wind));
+  if(ui.rainKey.checked)parts.push("Rain "+fmt(row.v[metrics.rain.index],metrics.rain));
+  return parts;
+}
+function drawWeatherStrip(key,top,x0,x1,px,col){
+  const layer=weatherStrips[key], sunrise=key==="sunrise";
+  const index=sunrise?10:metrics[key].index;
+  const step=key==="wind"?5:1;
+  const upper=sunrise?480:Math.max(step,Math.ceil(Math.max(...chron.map(g=>g.v[index]??0))/step)*step);
+  const lower=sunrise?330:0;
+  const highY=top+20, lowY=top+stripHeight-5;
+  const y=value=>sunrise?highY+(value-lower)/(upper-lower)*(lowY-highY):lowY-value/upper*(lowY-highY);
+  ctx.fillStyle=col(layer.color);ctx.textAlign="left";ctx.fillText(layer.title,x0,top+8);
+  ctx.fillStyle=col("--dim");ctx.textAlign="right";
+  ctx.fillText(sunrise?"5:30":String(upper),x0-8,highY);
+  ctx.fillText(sunrise?"8:00":"0",x0-8,lowY);
+  ctx.strokeStyle=col("--edge");ctx.beginPath();ctx.moveTo(x0,lowY);ctx.lineTo(x1,lowY);ctx.stroke();
+  ctx.strokeStyle=ctx.fillStyle=col(layer.color);
+  ctx.globalAlpha=visibleChron.length>1000?.45:.8;
+  ctx.beginPath();
+  for(const g of visibleChron){
+    const reading=g.v[index];
+    if(reading==null)continue;
+    const x=px(g.t);
+    if(key==="rain"){
+      if(reading>0){ctx.moveTo(x,lowY);ctx.lineTo(x,y(reading));}
+    }else{
+      const value=sunrise?Number(reading.slice(0,2))*60+Number(reading.slice(3,5))+Number(reading.slice(6))/60:reading;
+      const cy=y(value);ctx.moveTo(x+1.5,cy);ctx.arc(x,cy,1.5,0,2*Math.PI);
+    }
+  }
+  if(key==="rain")ctx.stroke();else ctx.fill();
+  ctx.globalAlpha=1;
+}
+
 function draw(){
   if(!ctx||!ready)return;
+  const [t0,t1]=visibleDomain();
+  const firstPull=ui.metric.value==="firstPull", detailed=t1-t0<=5*365.25*DAY;
+  const sunriseOn=firstPull&&(sunrisePreference??detailed);
+  ui.sunriseKey.checked=sunriseOn;
+  ui.sunriseLabel.textContent=sunriseOn&&detailed?"Sunrise (right axis · Pacific)":"Sunrise (Pacific)";
+  ui.chartKey.hidden=!chron.length;
+  ui.layerKeys.hidden=!firstPull;
+  const strips=[];
+  if(firstPull&&chron.length){
+    if(sunriseOn&&!detailed)strips.push("sunrise");
+    if(ui.windKey.checked)strips.push("wind");
+    if(ui.rainKey.checked)strips.push("rain");
+  }
+  const extraHeight=strips.length*stripHeight;
+  ui.chart.style.height=extraHeight?"calc(var(--plot-height) + "+extraHeight+"px)":"";
   const box=ui.chart.getBoundingClientRect();if(box.width<50||box.height<50)return;
   const dpr=Math.min(devicePixelRatio||1,2),w=box.width,h=box.height;
   if(ui.chart.width!==Math.round(w*dpr)||ui.chart.height!==Math.round(h*dpr)){ui.chart.width=Math.round(w*dpr);ui.chart.height=Math.round(h*dpr);}
   ctx.setTransform(dpr,0,0,dpr,0,0);
-  ctx.clearRect(0,0,w,h);points=[];chartGeometry=null;
+  ctx.clearRect(0,0,w,h);points=[];pointForGame.clear();chartGeometry=null;
   const cs=getComputedStyle(document.documentElement), col=k=>cs.getPropertyValue(k).trim();
-  const firstPull=ui.metric.value==="firstPull";
-  ui.chartKey.hidden=!chron.length;
-  ui.sunriseKey.hidden=!firstPull;
-  if(!chron.length){const [t0,t1]=visibleDomain();zoomControls(t0,t1);visibleChron=[];ctx.fillStyle=col("--dim");ctx.font="14px system-ui";ctx.fillText("No data for these filters.",14,30);return;}
-  const [t0,t1]=visibleDomain();zoomControls(t0,t1);
-  const showSunrise=firstPull&&t1-t0<=5*365.25*DAY;
-  ui.sunriseKey.style.visibility=showSunrise?"visible":"hidden";
-  const m=metrics[ui.metric.value], x0=54,x1=w-(firstPull?45:13),y0=16,y1=h-29;
+  zoomControls(t0,t1);
+  if(!chron.length){visibleChron=[];paintGuide();ctx.fillStyle=col("--dim");ctx.font="14px system-ui";ctx.fillText("No data for these filters.",14,30);return;}
+  const showSunrise=sunriseOn&&detailed;
+  const m=metrics[ui.metric.value], x0=54,x1=w-(firstPull?45:13),y0=16,y1=h-extraHeight-29;
   visibleChron=chron.filter(g=>g.t>=t0&&g.t<=t1);
   // Keep the vertical scale steady while moving through dates. Re-scaling it on
   // every horizontal movement makes points appear to jump under the cursor.
@@ -259,7 +317,8 @@ function draw(){
   const lo = daylightOnly ? 0 : Math.floor(a/step)*step;
   const hi = daylightOnly ? 60 : Math.max(lo+step,Math.ceil(z/step)*step);
   const px=t=>x0+(t-t0)/(t1-t0)*(x1-x0), py=v=>y1-(v-lo)/(hi-lo)*(y1-y0);
-  chartGeometry={x0,x1,y0,y1,w,h};
+  const radius=visibleChron.length>1000?1.7:visibleChron.length>270?2.25:3;
+  chartGeometry={x0,x1,y0,y1,bottom:h-29,w,h,radius};
   ctx.font="11px system-ui";ctx.textBaseline="middle";ctx.strokeStyle=col("--edge");ctx.fillStyle=col("--dim");
   if(t0<pauseEnd&&t1>pauseStart){
     const l=px(Math.max(t0,pauseStart)), r=px(Math.min(t1,pauseEnd));
@@ -269,33 +328,72 @@ function draw(){
   }
   for(let v=lo;v<=hi;v+=step){const y=py(v);ctx.beginPath();ctx.moveTo(x0,y);ctx.lineTo(x1,y);ctx.stroke();ctx.textAlign="right";ctx.fillText(String(v),x0-8,y);}
   if(showSunrise)drawSunriseBand(t0,t1,px,x0,x1,y0,y1,col);
+  strips.forEach((key,i)=>drawWeatherStrip(key,y1+4+i*stripHeight,x0,x1,px,col));
   ctx.fillStyle=col("--dim");
-  for(const [t,label] of ticks(t0,t1,w)){const x=px(t);ctx.textAlign=x>x1-20?"right":x<x0+20?"left":"center";ctx.fillText(label,x,y1+15);}
-  const radius=chron.length>1000?1.7:chron.length>270?2.25:3.0;
-  ctx.fillStyle=col(daylightOnly ? "--sunrise" : "--dot");ctx.globalAlpha=chron.length>1000?.39:.59;ctx.beginPath();
-  for(const g of visibleChron){const x=px(g.t),y=py(g.v[m.index]);points.push({x,y,g});ctx.moveTo(x+radius,y);ctx.arc(x,y,radius,0,Math.PI*2);}
+  for(const [t,label] of ticks(t0,t1,w)){const x=px(t);ctx.textAlign=x>x1-20?"right":x<x0+20?"left":"center";ctx.fillText(label,x,h-14);}
+  ctx.fillStyle=col(daylightOnly ? "--sunrise" : "--dot");ctx.globalAlpha=visibleChron.length>1000?.39:.59;ctx.beginPath();
+  for(const g of visibleChron){
+    const x=px(g.t),y=py(g.v[m.index]);
+    const point={x,y,g};
+    points.push(point);pointForGame.set(g,point);
+    ctx.moveTo(x+radius,y);ctx.arc(x,y,radius,0,Math.PI*2);
+  }
   ctx.fill();ctx.globalAlpha=1;
-  const preview=points.find(p=>p.g===hovered);
-  if(preview){ctx.strokeStyle=col("--accent");ctx.lineWidth=2;ctx.beginPath();ctx.arc(preview.x,preview.y,5,0,2*Math.PI);ctx.stroke();ctx.lineWidth=1;}
-  if(selected&&selected.t>=t0&&selected.t<=t1){const x=px(selected.t),y=py(selected.v[m.index]);ctx.strokeStyle=col("--accent");ctx.lineWidth=1.5;ctx.beginPath();ctx.setLineDash([3,4]);ctx.moveTo(x,y0);ctx.lineTo(x,y1);ctx.stroke();ctx.setLineDash([]);ctx.beginPath();ctx.arc(x,y,6,0,2*Math.PI);ctx.fillStyle=col("--sheet");ctx.fill();ctx.stroke();ctx.lineWidth=1;}
+  paintGuide();
 }
-function nearestPoint(event,radius=Infinity){
+function placeMarker(marker,point){
+  marker.hidden=!point;
+  if(point){marker.style.left=point.x+"px";marker.style.top=point.y+"px";}
+}
+function paintGuide(){
+  const pin=pointForGame.get(selected), preview=pointForGame.get(hovered);
+  placeMarker(ui.pinMark,pin);
+  placeMarker(ui.hoverMark,preview);
+  const focus=preview??pin;
+  ui.guide.hidden=!focus;
+  if(!focus)return;
+  ui.guide.style.left=focus.x+"px";
+  ui.guide.style.top=chartGeometry.y0+"px";
+  ui.guide.style.height=(chartGeometry.bottom-chartGeometry.y0)+"px";
+}
+// The archive is chronological. Look up the nearest date using x alone.
+function nearestPoint(event,directHit=false){
   if(!chartGeometry||!points.length)return null;
   const b=ui.chart.getBoundingClientRect(),x=event.clientX-b.left,y=event.clientY-b.top;
-  const {x0,x1,y0,y1}=chartGeometry;if(x<x0-8||x>x1+8||y<y0-8||y>y1+8)return null;
-  const distance=p=>(p.x-x)**2+(p.y-y)**2;
-  const best=points.reduce((a,p)=>distance(p)<distance(a)?p:a,points[0]);
-  return distance(best)<=radius*radius?best:null;
+  const {x0,x1,y0,bottom}=chartGeometry;
+  if(x<x0-5||x>x1+5||y<y0-5||y>bottom+5)return null;
+  let lo=0,hi=points.length;
+  while(lo<hi){
+    const mid=(lo+hi)>>>1;
+    if(points[mid].x<x)lo=mid+1;else hi=mid;
+  }
+  const before=points[Math.max(0,lo-1)],after=points[Math.min(lo,points.length-1)];
+  let best=x-before.x<=after.x-x?before:after;
+  // At archive scale several dates share a screen pixel. A click directly on
+  // an outlier still belongs to that visible dot, even if another date is closer in x.
+  if(directHit){
+    const hitRadius=chartGeometry.radius+1;
+    let distance=hitRadius**2;
+    let first=lo;
+    while(first>0&&points[first-1].x>=x-hitRadius)first--;
+    for(let i=first;i<points.length&&points[i].x<=x+hitRadius;i++){
+      const p=points[i], d=(p.x-x)**2+(p.y-y)**2;
+      if(d<distance){distance=d;best=p;}
+    }
+  }
+  return best;
 }
 function hideHover(){
-  const previous=hovered;hovered=null;ui.chartTip.hidden=true;
-  if(previous)requestDraw();
+  ui.chartTip.hidden=true;
+  if(hovered){hovered=null;paintGuide();}
 }
 function showHover(event){
   if(event.pointerType==="touch"||event.buttons||drag||touch||safariGesture)return hideHover();
-  const point=nearestPoint(event,14);if(!point)return hideHover();
+  const point=nearestPoint(event);
+  if(!point)return hideHover();
   const row=point.g,m=metrics[ui.metric.value];
-  if(hovered!==row){hovered=row;requestDraw();}
+  if(hovered===row)return;
+  hovered=row;paintGuide();
   ui.hoverDate.textContent=formatFull.format(row.t);
   ui.hoverValue.textContent=m.label+" · "+formatGameValue(row.v[m.index],m);
   if(ui.metric.value==="firstPull"){
@@ -304,7 +402,7 @@ function showHover(event){
     const daylight = row.v[metrics.daylight.index];
     if(daylight != null)readings.push(formatGameValue(daylight,metrics.daylight)+" of daylight");
     if(row.v[10])readings.push("Sunrise "+row.v[10].slice(0,5).replace(/^0/,"")+" a.m.");
-    ui.hoverValue.textContent=readings.join(" · ");
+    ui.hoverValue.textContent=[...readings,...weatherReadings(row)].join(" · ");
   }
   ui.chartTip.hidden=false;
   const width=ui.chartTip.offsetWidth,height=ui.chartTip.offsetHeight,g=chartGeometry;
@@ -313,13 +411,19 @@ function showHover(event){
   ui.chartTip.style.left=clamp(left,8,Math.max(8,g.w-width-8))+"px";
   ui.chartTip.style.top=clamp(top,8,Math.max(8,g.h-height-8))+"px";
 }
+for(const key of [ui.sunriseKey,ui.windKey,ui.rainKey]){
+  key.addEventListener("change",()=>{
+    if(key===ui.sunriseKey)sunrisePreference=key.checked;
+    hideHover();draw();paintDetail();
+  });
+}
 ui.chart.addEventListener("pointermove",showHover);
 ui.chart.addEventListener("pointerleave",hideHover);
 ui.chart.addEventListener("pointerdown",hideHover);
 window.addEventListener("scroll",hideHover,{capture:true,passive:true});
 ui.chart.addEventListener("click",event=>{
   if(Date.now()<ignoreClickUntil)return;
-  const point=nearestPoint(event);if(point)updateSelected(point.g,{locate:true});
+  const point=nearestPoint(event,true);if(point)updateSelected(point.g,{locate:true});
 });
 ui.chart.addEventListener("keydown",event=>{
   if(event.key==="Escape"){hideHover();return;}
@@ -446,9 +550,9 @@ async function start(){
   const years = Array.from(ui.year.options, option=>option.value);
   if(year && years.includes(year)){
     ui.year.value = year;
-  }else if(ui.metric.value === defaults.metric && year !== "all"){
+  }else if(ui.metric.value === defaults.metric && !year && q.has("date")){
     const dateYear = q.get("date")?.slice(0,4);
-    ui.year.value = years.includes(dateYear) ? dateYear : games.at(-1).iso.slice(0,4);
+    ui.year.value = years.includes(dateYear) ? dateYear : "";
   }else{
     ui.year.value = "";
   }

@@ -43,21 +43,26 @@ select,.control{min-height:44px;background:var(--bg);border:1px solid var(--edge
 .chart-title{margin:1.1rem 0 .25rem;font-size:1.12rem;font-weight:800;text-wrap:balance}
 .helper,.status{color:var(--dim);font-size:.91rem}
 .sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;border:0}
-#chart{display:block;width:100%;height:clamp(230px,40vw,365px);touch-action:pan-y;cursor:crosshair;user-select:none;-webkit-user-select:none}
+#chart{--plot-height:clamp(230px,40vw,365px);display:block;width:100%;height:var(--plot-height);touch-action:pan-y;cursor:crosshair;user-select:none;-webkit-user-select:none}
 #chart.zoomed{cursor:grab}
 #chart.dragging{cursor:grabbing}
 .chart-wrap{position:relative}
 :root{--sunrise:#906c49;--sunrise-fill:#bb946d20}
 @media(prefers-color-scheme:dark){:root{--sunrise:#c9a986;--sunrise-fill:#c09d7a20}}
-.chart-key{display:flex;justify-content:space-between;align-items:flex-start;gap:.75rem;margin:.5rem 0 .1rem;color:var(--dim);font-size:.8rem}
+.chart-key{display:flex;flex-wrap:wrap;align-items:center;gap:.25rem 1rem;margin:.5rem 0 .1rem;color:var(--dim);font-size:.8rem}
 .chart-key[hidden]{display:none}
-.chart-key span{display:inline-flex;align-items:center;gap:.4em}
-.chart-key span::before{content:"";flex:none}
-.chart-key .sunrise-key{text-align:right}
-.chart-key .sunrise-key[hidden]{display:none}
-.metric-key::before{width:.6em;height:.6em;border-radius:50%;background:var(--dot)}
+.metric-key,.layer-key{display:inline-flex;align-items:center;gap:.4em}
+.metric-key::before{content:"";width:.65em;height:.65em;border-radius:50%;background:var(--dot)}
 .metric-key.daylight::before{background:var(--sunrise)}
-.sunrise-key::before{width:1.3em;height:.65em;border-top:2px solid var(--sunrise);background:var(--sunrise-fill)}
+.layer-key{min-height:36px;cursor:pointer}.layer-key input{margin:0;width:1em;height:1em;accent-color:var(--layer)}
+.layer-key:has(input:checked){color:var(--in)}
+#layerKeys{display:flex;flex-wrap:wrap;gap:0 .9rem}#layerKeys[hidden]{display:none}
+:root{--wind:#377365;--rain:#34679a}
+@media(prefers-color-scheme:dark){:root{--wind:#8cc9b6;--rain:#92bde7}}
+.chart-guide,.chart-marker{position:absolute;pointer-events:none}
+.chart-guide{border-left:1px dashed var(--dim)}
+.chart-marker{width:10px;height:10px;transform:translate(-50%,-50%);border:2px solid var(--dot);border-radius:50%;background:var(--sheet)}
+.chart-marker.preview{background:var(--dot);border-color:var(--sheet);box-shadow:0 0 0 1px var(--dot)}
 .chart-tip{position:absolute;z-index:2;display:grid;gap:.12rem;width:max-content;max-width:calc(100% - 16px);padding:.6rem .75rem;border:1px solid var(--accent);border-radius:.35rem;background:var(--sheet);color:var(--in);box-shadow:0 3px 14px #0002;pointer-events:none;font-size:.84rem;line-height:1.35}
 .chart-tip[hidden]{display:none}
 .chart-tip strong{font-size:.88rem}
@@ -109,13 +114,20 @@ details p{margin-top:.55rem;max-width:85ch}
 </div>
 <div id="chartKey" class="chart-key" hidden>
   <span id="metricKey" class="metric-key">Left axis · First-pull temperature (°F)</span>
-  <span id="sunriseKey" class="sunrise-key">Right axis · Sunrise (a.m. Pacific)</span>
+  <div id="layerKeys" role="group" aria-label="Weather layers">
+    <label class="layer-key" style="--layer:var(--sunrise)"><input type="checkbox" id="sunriseKey"> <span id="sunriseLabel">Sunrise (Pacific)</span></label>
+    <label class="layer-key" style="--layer:var(--wind)"><input type="checkbox" id="windKey"> Wind (mph)</label>
+    <label class="layer-key" style="--layer:var(--rain)"><input type="checkbox" id="rainKey"> Rain (mm)</label>
+  </div>
 </div>
 <div class="chart-wrap">
 <canvas id="chart" tabindex="0" aria-label="Archive weather scatter plot" aria-describedby="chartKey chartHelp chartTip">Chart unavailable. The sortable table below has the same data.</canvas>
+<div class="chart-guide" id="guide" aria-hidden="true" hidden></div>
+<div class="chart-marker" id="pinMark" aria-hidden="true" hidden></div>
+<div class="chart-marker preview" id="hoverMark" aria-hidden="true" hidden></div>
 <div id="chartTip" class="chart-tip" role="tooltip" hidden><strong id="hoverDate"></strong><span id="hoverValue"></span></div>
 </div>
-<p id="chartHelp" class="sr-only">Pinch or use + and − to zoom. Drag or scroll horizontally to pan when zoomed in. Tap a game to inspect it. Arrow keys select games; Home and End select the first and last visible game; 0 restores the full range.</p>
+<p id="chartHelp" class="sr-only">Pinch or use + and − to zoom. Drag or scroll horizontally to pan when zoomed in. Move left or right to preview the nearest game. Click or tap to pin it. Arrow keys select games; Home and End select the first and last visible game; 0 restores the full range.</p>
 <div class="game-detail" id="detail" aria-live="polite"><strong id="pickedDate"></strong><strong id="pickedValue"></strong><span class="mini" id="pickedContext"></span></div>
 <div class="list">
 <div class="listhead"><h3>Archive log</h3><label>Sort <select id="sort"><option value="recent">Newest first</option><option value="old">Oldest first</option><option value="high">Highest value</option><option value="low">Lowest value</option></select></label></div>
@@ -130,6 +142,6 @@ details p{margin-top:.55rem;max-width:85ch}
 </details>
 <noscript><p>Turn on JavaScript to browse the archive.</p></noscript>
 </main>
-<script src="./hall.js?v=early-sunrise-up" defer></script>
+<script src="./hall.js?v=game-guide-layers" defer></script>
 </body></html>
 

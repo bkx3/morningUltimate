@@ -25,7 +25,10 @@ class Element {
     for (const fn of this.listeners.get(type) ?? []) fn(e);
     return e;
   }
-  getBoundingClientRect() { return { left: this.left, top: this.top, width: this.layoutWidth, height: this.layoutHeight, right: this.left + this.layoutWidth, bottom: this.top + this.layoutHeight }; }
+  getBoundingClientRect() {
+    const height=this.layoutHeight+Number(this.style.height?.match(/\+ (\d+)px/)?.[1]??0);
+    return { left:this.left, top:this.top, width:this.layoutWidth, height, right:this.left+this.layoutWidth, bottom:this.top+height };
+  }
   getContext() { return new Proxy({}, { get: (target, key) => target[key] ?? (() => {}) }); }
   setPointerCapture(id) { this.captures.add(id); }
   hasPointerCapture(id) { return this.captures.has(id); }
@@ -196,7 +199,7 @@ test("first-pull view plots the 7 a.m. reading and only shades sunrise at closer
   const legend = h.elements.get("chartKey");
   const key = h.elements.get("sunriseKey");
   assert.equal(legend.hidden, false);
-  assert.equal(key.style.visibility, "visible");
+  assert.equal(key.checked, true);
   const point = h.run("points.at(-1)");
   h.chart.dispatch("pointermove", {
     pointerType: "mouse", buttons: 0, clientX: point.x + 20, clientY: point.y + 200,
@@ -208,12 +211,12 @@ test("first-pull view plots the 7 a.m. reading and only shades sunrise at closer
   assert.match(h.elements.get("pickedContext").textContent, /59 min of daylight/);
   h.run('ui.metric.value="firstPull"; ui.year.value=""; filter()');
   assert.equal(legend.hidden, false, "Temperature dots still need their key at full range");
-  assert.equal(key.style.visibility, "hidden");
+  assert.equal(key.checked, false);
   h.run("zoomBy(.15)");h.flush();
-  assert.equal(key.style.visibility, "visible");
+  assert.equal(key.checked, true);
   h.run('ui.metric.value="wind"; filter()');
   assert.equal(legend.hidden, false);
-  assert.equal(key.hidden, true);
+  assert.equal(h.elements.get("layerKeys").hidden, true);
   assert.equal(h.elements.get("metricKey").textContent, "Left axis · Sustained wind (mph)");
   h.run('ui.metric.value="sun"; filter()');
   assert.equal(h.elements.get("metricKey").textContent, "Left axis · Solar irradiance (W/m²)");
@@ -238,10 +241,10 @@ test("sunrise band uses Pacific clock time even when two games have full dayligh
   });
 });
 
-test("opening the explorer picks a year for sunrise and respects explicit archive links", async () => {
+test("opening the explorer shows the full archive and respects explicit year and date links", async () => {
   for (const [query, metric, year] of [
-    ["", "firstPull", "2026"],
-    ["?metric=firstPull", "firstPull", "2026"],
+    ["", "firstPull", ""],
+    ["?metric=firstPull", "firstPull", ""],
     ["?date=2013-12-09", "firstPull", "2013"],
     ["?metric=firstPull&year=all", "firstPull", ""],
     ["?metric=cold", "cold", ""],
@@ -257,7 +260,68 @@ test("opening the explorer picks a year for sunrise and respects explicit archiv
     assert.equal(h.elements.get("metric").value, metric, query);
     assert.equal(h.elements.get("year").value, year, query);
     if (metric === "firstPull" && year) {
-      assert.equal(h.elements.get("sunriseKey").style.visibility, "visible");
+      assert.equal(h.elements.get("sunriseKey").checked, true);
     }
   }
+});
+
+test("horizontal hover moves the guide to the nearest visible date at any plot height; leave restores the pin", () => {
+  const h=harness(), pinned=h.run("selected.iso"), pinnedX=h.elements.get("guide").style.left;
+  const [a,b]=h.run("points.slice(499,501)");
+  const move=(x,y)=>h.chart.dispatch("pointermove",{pointerType:"mouse",buttons:0,clientX:h.chart.left+x,clientY:h.chart.top+y});
+  const guide=h.elements.get("guide");
+  const x=a.x+.2*(b.x-a.x);
+  for(const y of [16,170,335]){
+    move(x,y);
+    assert.equal(guide.style.left,a.x+"px");
+    assert.equal(h.run("hovered.iso"),a.g.iso);
+  }
+  move(b.x,22);
+  assert.equal(guide.style.left,b.x+"px");
+  assert.equal(h.run("selected.iso"),pinned);
+  h.chart.dispatch("pointerleave");
+  assert.equal(guide.style.left,pinnedX);
+  assert.equal(h.elements.get("hoverMark").hidden,true);
+  move(b.x,22);
+  h.chart.dispatch("click",{clientX:h.chart.left+b.x,clientY:h.chart.top+22});
+  assert.equal(h.run("selected.iso"),b.g.iso);
+  assert.equal(guide.style.left,b.x+"px");
+  assert.equal(h.elements.get("chartTip").hidden,true);
+});
+
+test("a direct click on an outlying dot wins over a different date closer to the pointer's x",()=>{
+  const h=harness();
+  const target=h.run("points.reduce((low,p)=>p.y>low.y?p:low)");
+  const neighbor=h.run("points[points.findIndex(p=>p.g.iso==="+JSON.stringify(target.g.iso)+")+1]");
+  const event={clientX:h.chart.left+neighbor.x,clientY:h.chart.top+target.y};
+  h.chart.dispatch("pointermove",{pointerType:"mouse",buttons:0,...event});
+  assert.equal(h.run("hovered.iso"),neighbor.g.iso);
+  h.chart.dispatch("click",event);
+  assert.equal(h.run("selected.iso"),target.g.iso);
+});
+
+test("all three optional layers preserve every temperature dot, the pinned game, and zoom",()=>{
+  const h=harness();
+  h.run('ui.metric.value="firstPull";filter("2020-02-03")');
+  const base=h.run("JSON.stringify(points.map(p=>[p.x,p.y]))"), domain=h.domain();
+  const toggle=(key,on)=>{const input=h.elements.get(key+"Key");input.checked=on;input.dispatch("change");};
+  for(const key of ["sunrise","wind","rain"]){
+    toggle(key,true);
+    assert.equal(h.run("JSON.stringify(points.map(p=>[p.x,p.y]))"),base);
+    assert.deepEqual(h.domain(),domain);
+    assert.equal(h.run("selected.iso"),"2020-02-03");
+  }
+  assert.equal(h.run("chartGeometry.bottom-chartGeometry.y1"),240);
+  const p=h.run("points[2500]");
+  h.chart.dispatch("pointermove",{pointerType:"mouse",buttons:0,clientX:h.chart.left+p.x,clientY:h.chart.top+h.run("chartGeometry.bottom-12")});
+  assert.equal(h.run("hovered.iso"),p.g.iso);
+  assert.match(h.elements.get("hoverValue").textContent,/Wind .*mph · Rain .*mm/);
+  assert.match(h.elements.get("pickedContext").textContent,/Wind .*mph · Rain .*mm/);
+  h.run("zoomBy(.08)");h.flush();
+  assert.equal(h.run("chartGeometry.bottom-chartGeometry.y1"),160,"At close range sunrise gets its original right axis");
+  const zoomed=h.domain();
+  toggle("sunrise",false);toggle("wind",false);toggle("rain",false);
+  assert.deepEqual(h.domain(),zoomed);
+  assert.equal(h.run("chartGeometry.bottom-chartGeometry.y1"),0);
+  assert.doesNotMatch(h.elements.get("pickedContext").textContent,/Wind|Rain/);
 });

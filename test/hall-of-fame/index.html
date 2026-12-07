@@ -101,7 +101,7 @@ details p{margin-top:.55rem;max-width:85ch}
 <div class="panel">
 <div class="filters" aria-label="Chart filters">
 <div class="filter"><label for="metric">Metric</label><div class="picker"><select id="metric"></select><button class="clear-filter" type="button" data-clear="metric" aria-label="Reset metric" hidden><span aria-hidden="true">×</span></button></div></div>
-<div class="filter"><label for="year">Year</label><div class="picker"><select id="year"><option value="">All years</option></select><button class="clear-filter" type="button" data-clear="year" aria-label="Clear year filter" hidden><span aria-hidden="true">×</span></button></div></div>
+<div class="filter"><label for="year">Year</label><div class="picker"><select id="year"><option value="past-year" selected>Past year</option><option value="">All years</option></select><button class="clear-filter" type="button" data-clear="year" aria-label="Reset to past year" hidden><span aria-hidden="true">×</span></button></div></div>
 <div class="filter"><label for="day">Day</label><div class="picker"><select id="day"><option value="">All days</option><option value="1">Monday</option><option value="3">Wednesday</option><option value="4">Thursday (extras)</option><option value="5">Friday</option></select><button class="clear-filter" type="button" data-clear="day" aria-label="Clear day filter" hidden><span aria-hidden="true">×</span></button></div></div>
 </div>
 <p id="chartTitle" class="chart-title"></p>
@@ -117,7 +117,7 @@ details p{margin-top:.55rem;max-width:85ch}
   <div id="layerKeys" role="group" aria-label="Weather layers">
     <label class="layer-key" style="--layer:var(--sunrise)"><input type="checkbox" id="sunriseKey"> <span id="sunriseLabel">Sunrise (Pacific)</span></label>
     <label class="layer-key" style="--layer:var(--wind)"><input type="checkbox" id="windKey"> Wind (mph)</label>
-    <label class="layer-key" style="--layer:var(--rain)"><input type="checkbox" id="rainKey"> Rain (mm)</label>
+    <label class="layer-key" style="--layer:var(--rain)"><input type="checkbox" id="rainKey"> Rain (in)</label>
   </div>
 </div>
 <div class="chart-wrap">
@@ -127,7 +127,7 @@ details p{margin-top:.55rem;max-width:85ch}
 <div class="chart-marker preview" id="hoverMark" aria-hidden="true" hidden></div>
 <div id="chartTip" class="chart-tip" role="tooltip" hidden><strong id="hoverDate"></strong><span id="hoverValue"></span></div>
 </div>
-<p id="chartHelp" class="sr-only">Pinch or use + and − to zoom. Drag or scroll horizontally to pan when zoomed in. Move left or right to preview the nearest game. Click or tap to pin it. Arrow keys select games; Home and End select the first and last visible game; 0 restores the full range.</p>
+<p id="chartHelp" class="sr-only">Pinch or use + and − to zoom. Drag or scroll horizontally to pan when zoomed in. Move left or right to follow the nearest game. Hover details appear at 365 days or closer. Click or tap to pin it. Arrow keys select games; Home and End select the first and last visible game; 0 restores the full range.</p>
 <div class="game-detail" id="detail" aria-live="polite"><strong id="pickedDate"></strong><strong id="pickedValue"></strong><span class="mini" id="pickedContext"></span></div>
 <div class="list">
 <div class="listhead"><h3>Archive log</h3><label>Sort <select id="sort"><option value="recent">Newest first</option><option value="old">Oldest first</option><option value="high">Highest value</option><option value="low">Lowest value</option></select></label></div>
@@ -142,6 +142,6 @@ details p{margin-top:.55rem;max-width:85ch}
 </details>
 <noscript><p>Turn on JavaScript to browse the archive.</p></noscript>
 </main>
-<script src="./hall.js?v=game-guide-layers" defer></script>
+<script src="./hall.js?v=past-year-inches" defer></script>
 </body></html>
 

@@ -61,7 +61,7 @@ h1{font-size:clamp(2.1rem,6vw,4.1rem);line-height:1.05;letter-spacing:-.055em;ma
 <div class="legend" aria-label="Chart key">
 <span id="tempKey"><span class="scale-unit">°F</span><span>≤40</span><i class="scale" id="scale"></i><span>≥70</span></span>
 <span id="plainKey" hidden><i class="symbol recorded-off"></i>Archive morning</span>
-<span id="rainKey"><i class="dot"></i>Rain &gt;0 mm</span>
+<span id="rainKey"><i class="dot"></i>Rain &gt;0 in</span>
 <span id="gustKey" hidden><i class="slash"></i>Gust ≥20 mph</span>
 <span id="excludedKey" hidden><i class="symbol skipped"></i><span id="excludedLabel">Excluded date</span></span>
 </div>
@@ -86,7 +86,11 @@ let buttonByDate=new Map(), activeDates=[], selected="", preview="";
 const widthQueries=[matchMedia("(max-width:580px)"),matchMedia("(max-width:1000px)")];
 const dateMs=iso=>Date.parse(iso+"T00:00:00Z");
 const isoDate=t=>new Date(t).toISOString().slice(0,10);
-const format=(v,unit)=>v==null?"Unavailable":numbers.format(v)+unit;
+function format(v,unit){
+  if(v==null)return "Unavailable";
+  if(unit===" in")return (v/25.4).toLocaleString("en-US",{maximumFractionDigits:3})+unit;
+  return numbers.format(v)+unit;
+}
 function temperatureColor(value){
   if(value==null)return "var(--stripe)";
   const f=Math.max(0,Math.min(6,(value-40)/5)), a=Math.floor(f), b=Math.min(6,a+1);
@@ -103,14 +107,14 @@ function span(parent,text,css=""){
 function plotAt(node,column,row){node.style.gridColumn=String(column);node.style.gridRow=String(row)}
 function describe(iso){
   const row=rows.get(iso);
-  const info=row?["first pull "+format(row[8],"°F"),"rain "+format(row[6]," mm"),"gust "+format(row[4]," mph")]:[gaps.get(iso)];
+  const info=row?["first pull "+format(row[8],"°F"),"rain "+format(row[6]," in"),"gust "+format(row[4]," mph")]:[gaps.get(iso)];
   return [dayFormat.format(dateMs(iso)),...info].join(", ");
 }
 function show(iso){
   const row=rows.get(iso),out=$("readings");out.replaceChildren();
   $("dateLabel").textContent=dayFormat.format(dateMs(iso));
   if(!row){span(out,gaps.get(iso));return}
-  span(out,"7 a.m. "+format(row[8],"°F"));span(out,"Rain "+format(row[6]," mm"));span(out,"Gust "+format(row[4]," mph"));
+  span(out,"7 a.m. "+format(row[8],"°F"));span(out,"Rain "+format(row[6]," in"));span(out,"Gust "+format(row[4]," mph"));
   if(row[10])span(out,"Sunrise "+row[10].slice(0,5).replace(/^0/,"")+" a.m. PT");
   if(extras.has(iso))span(out,extras.get(iso));
   const link=document.createElement("a");link.textContent="Game details";
@@ -189,7 +193,7 @@ function calendar(){
   $("excludedLabel").textContent=activeDates.some(d=>gaps.get(d)==="COVID pause")?"COVID pause":"Excluded date";
   layers();pin(buttonByDate.has(selected)?selected:mornings.at(-1));
   const records=$("records");records.replaceChildren();span(records,mornings.length+" archive mornings").id="count";
-  for(const [label,index,unit,direction] of [["Coldest",8,"°F",-1],["Warmest",8,"°F",1],["Wettest",6," mm",1]]){
+  for(const [label,index,unit,direction] of [["Coldest",8,"°F",-1],["Warmest",8,"°F",1],["Wettest",6," in",1]]){
     const ranked=mornings.filter(d=>rows.get(d)[index]!=null&&!rows.get(d)[11]);
     if(!ranked.length)continue;
     const d=ranked.reduce((a,b)=> direction*(rows.get(b)[index]-rows.get(a)[index])>0?b:a);

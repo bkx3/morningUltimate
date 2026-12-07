@@ -39,6 +39,9 @@ class Element {
   setAttribute() {}
   focus() {}
 }
+class FixedDate extends Date {
+  constructor(...args){super(...(args.length?args:["2026-12-07T23:00:00Z"]));}
+}
 function harness() {
   const elements = new Map(), window = new Element(), documentElement = new Element();
   const document = {
@@ -47,7 +50,7 @@ function harness() {
     querySelectorAll: () => [], createElement: () => new Element(), createDocumentFragment: () => new Element(),
   };
   let frames = [], now = 1000;
-  const context = vm.createContext({ document, window, archive, Intl, URL, URLSearchParams,
+  const context = vm.createContext({ document, window, archive, Intl, URL, URLSearchParams, Date:FixedDate,
     devicePixelRatio: 2, performance: { now: () => now },
     requestAnimationFrame: fn => { frames.push(fn); return frames.length; },
     getComputedStyle: () => ({ getPropertyValue: () => "#333" }),
@@ -56,7 +59,7 @@ function harness() {
   const run = expression => vm.runInContext(expression, context);
   run(source);
   run(`ui.metric.value="cold"; ui.sort.value="low";
-    games=archive.map(v=>{const t=Date.parse(v[0]+"T00:00:00Z");return {v,iso:v[0],t,day:new Date(t).getUTCDay()};});
+    games=archive.map(readGame);
     chron=games;shown=games;sorted=games;selected=games[2000];ready=true;draw();`);
   const chart = elements.get("chart");
   return { run, chart, window, elements,
@@ -154,8 +157,8 @@ test("clamping prevents pans outside the archive; changing year clears old gestu
 });
 
 test("hover previews the date/value without selecting a game or paging the table", () => {
-  const h = harness(), selected = h.run("selected.iso"), page = h.run("page");
-  const p = h.run("points[1000]");
+  const h=harness();h.run('ui.year.value="2026";filter()');
+  const selected=h.run("selected.iso"),page=h.run("page"),p=h.run("points[20]");
   h.chart.dispatch("pointermove", { pointerType: "mouse", buttons: 0, clientX: p.x + 20, clientY: p.y + 200 });
   assert.equal(h.elements.get("chartTip").hidden, false);
   assert.equal(h.elements.get("hoverValue").textContent, "Low temperature · " + p.g.v[1] + "°F");
@@ -166,7 +169,7 @@ test("hover previews the date/value without selecting a game or paging the table
 });
 
 test("tooltip uses the current metric and stays inside the plot", () => {
-  const h = harness();h.run('ui.metric.value="daylight";draw()');
+  const h = harness();h.run('ui.metric.value="daylight";ui.year.value="2026";filter()');
   const p = h.run("points.at(-1)");
   const hover = () => h.chart.dispatch("pointermove", { pointerType: "mouse", buttons: 0, clientX: p.x + 20, clientY: p.y + 200 });
   hover();assert.equal(h.elements.get("hoverValue").textContent, "Daylight · 53 min");
@@ -182,7 +185,8 @@ test("tooltip uses the current metric and stays inside the plot", () => {
 });
 
 test("hover stays hidden for touch and during drag or native pinch", () => {
-  const h = harness(), p = h.run("points[1000]");
+  const h=harness();h.run('ui.year.value="2026";filter()');
+  const p=h.run("points[20]");
   const event = { pointerType: "mouse", buttons: 0, clientX: p.x + 20, clientY: p.y + 200 };
   h.chart.dispatch("pointermove", event);assert(!h.elements.get("chartTip").hidden);
   h.chart.dispatch("pointermove", { ...event, pointerType: "touch" });assert(h.elements.get("chartTip").hidden);
@@ -241,10 +245,11 @@ test("sunrise band uses Pacific clock time even when two games have full dayligh
   });
 });
 
-test("opening the explorer shows the full archive and respects explicit year and date links", async () => {
+test("opening the explorer defaults to Past year and preserves explicit dates and archive record links", async () => {
   for (const [query, metric, year] of [
-    ["", "firstPull", ""],
-    ["?metric=firstPull", "firstPull", ""],
+    ["", "firstPull", "past-year"],
+    ["?metric=firstPull", "firstPull", "past-year"],
+    ["?year=past-year", "firstPull", "past-year"],
     ["?date=2013-12-09", "firstPull", "2013"],
     ["?metric=firstPull&year=all", "firstPull", ""],
     ["?metric=cold", "cold", ""],
@@ -252,6 +257,7 @@ test("opening the explorer shows the full archive and respects explicit year and
   ]) {
     const h = harness();
     h.run(`location.search = ${JSON.stringify(query)};
+      appendOption(ui.year,PAST_YEAR,"Past year");appendOption(ui.year,"","All years");
       ui.year.options = ui.year.children;
       globalThis.fetch = async () => ({ ok: true, json: async () => archive });
       globalThis.ResizeObserver = class { observe() {} };
@@ -259,6 +265,12 @@ test("opening the explorer shows the full archive and respects explicit year and
     await h.run("start()");
     assert.equal(h.elements.get("metric").value, metric, query);
     assert.equal(h.elements.get("year").value, year, query);
+    if(year==="past-year"){
+      assert.deepEqual(h.domain(),[Date.UTC(2025,11,8),Date.UTC(2026,11,8)-1]);
+      const dates=archive.filter(row=>row[0]>="2025-12-08"&&row[0]<="2026-12-07").map(row=>row[0]);
+      assert.deepEqual(Array.from(h.run("shown.map(g=>g.iso)")),dates);
+      assert.equal(h.run("selected.iso"),dates.at(-1));
+    }
     if (metric === "firstPull" && year) {
       assert.equal(h.elements.get("sunriseKey").checked, true);
     }
@@ -315,8 +327,8 @@ test("all three optional layers preserve every temperature dot, the pinned game,
   const p=h.run("points[2500]");
   h.chart.dispatch("pointermove",{pointerType:"mouse",buttons:0,clientX:h.chart.left+p.x,clientY:h.chart.top+h.run("chartGeometry.bottom-12")});
   assert.equal(h.run("hovered.iso"),p.g.iso);
-  assert.match(h.elements.get("hoverValue").textContent,/Wind .*mph · Rain .*mm/);
-  assert.match(h.elements.get("pickedContext").textContent,/Wind .*mph · Rain .*mm/);
+  assert.equal(h.elements.get("chartTip").hidden,true);
+  assert.match(h.elements.get("pickedContext").textContent,/Wind .*mph · Rain .*in/);
   h.run("zoomBy(.08)");h.flush();
   assert.equal(h.run("chartGeometry.bottom-chartGeometry.y1"),160,"At close range sunrise gets its original right axis");
   const zoomed=h.domain();
@@ -324,4 +336,56 @@ test("all three optional layers preserve every temperature dot, the pinned game,
   assert.deepEqual(h.domain(),zoomed);
   assert.equal(h.run("chartGeometry.bottom-chartGeometry.y1"),0);
   assert.doesNotMatch(h.elements.get("pickedContext").textContent,/Wind|Rain/);
+});
+
+test("popover cutoff follows viewport duration and preserves guide and click selection at wide zoom",()=>{
+  const h=harness(), start=Date.UTC(2010,0,1);
+  const move=()=>h.chart.dispatch("pointermove",{pointerType:"mouse",buttons:0,clientX:450,clientY:250});
+  for(const [span,hidden] of [[365*DAY,false],[365*DAY+1,true],[366*DAY,true],[364*DAY,false]]){
+    h.run(`setView(${start},${span})`);h.flush();move();
+    assert.equal(h.elements.get("chartTip").hidden,hidden);
+    assert(h.run("hovered"));
+    assert.equal(h.elements.get("guide").hidden,false);
+    h.chart.dispatch("click",{clientX:450,clientY:250});
+    assert.equal(h.elements.get("chartTip").hidden,true);
+  }
+});
+
+test("Past year uses 365 Pacific dates across leap day and a UTC date rollover",()=>{
+  const h=harness();
+  const period=Array.from(h.run('rollingYear(new Date("2024-03-01T07:15:00Z"))'));
+  assert.deepEqual(period,[Date.UTC(2023,2,2),Date.UTC(2024,2,1)-1]);
+  assert.equal(period[1]-period[0]+1,365*DAY);
+});
+
+test("zooming out from Past year opens older games and reselecting the preset restores its exact bounds",()=>{
+  const h=harness();h.run('ui.year.value=PAST_YEAR;filter()');
+  const initial=h.domain(),pin=h.run("selected.iso");
+  assert.equal(h.elements.get("zoomOut").disabled,false);
+  h.elements.get("zoomOut").dispatch("click");h.flush();
+  assert.equal(h.elements.get("year").value,"");
+  assert(h.domain()[0]<initial[0]);
+  assert(h.domain()[1]-h.domain()[0]>365*DAY);
+  assert.equal(h.run("chron.length"),archive.length);
+  assert.equal(h.run("selected.iso"),pin);
+  h.run('ui.year.value=PAST_YEAR;filter()');
+  assert.deepEqual(h.domain(),initial);
+  h.pointer();h.window.dispatch("gesturestart",{scale:1});
+  h.window.dispatch("gesturechange",{scale:.8});h.flush();
+  assert.equal(h.elements.get("year").value,"");
+  assert(h.run("safariGesture"));
+  const [left,right]=h.domain();
+  h.window.dispatch("gesturechange",{scale:.7});h.flush();
+  assert(h.domain()[1]-h.domain()[0]>right-left);
+});
+
+test("rain is converted once for the plot, game details and archive log, preserving traces and missing readings",()=>{
+  const h=harness();
+  assert.equal(h.run('readGame(["2000-01-03",0,0,0,0,60,null]).v[6]'),null);
+  assert.equal(h.run('fmt(readGame(["2000-01-03",0,0,0,0,60,0.1]).v[6],metrics.rain)'),"0.004 in");
+  h.run('ui.metric.value="rain";ui.sort.value="high";filter()');
+  assert.equal(h.elements.get("pickedValue").textContent,"0.291 in");
+  assert.equal(h.elements.get("metricKey").textContent,"Left axis · Precipitation (in)");
+  assert.equal(h.elements.get("rows").children[0].children[0].children[1].textContent,"0.291 in");
+  assert.equal(h.run('archive.find(v=>v[0]===selected.iso)[6]'),7.4);
 });

@@ -96,7 +96,7 @@ const tracks = [
   {key:"temp", label:"First-pull temperature", unit:"°F at 7 a.m.", ink:"--red"},
   {key:"sun", label:"Sunrise", unit:"a.m. Pacific", bounds:[480, 330], ticks:[330, 390, 450, 480], ink:"--sun"},
   {key:"air", label:"Wind", unit:"mph", ink:"--wind"},
-  {key:"rain", label:"Precipitation", unit:"mm", bounds:[0, 8], ticks:[0, 4, 8], ink:"--rain"}
+  {key:"rain", label:"Precipitation", unit:"in", bounds:[0, .3], ticks:[0, .15, .3], ink:"--rain"}
 ];
 let archive = [], rows = [], active = [], selected = 0, hover = null;
 let start, end, yearStart, yearEnd, visible = new Set(), raf = 0;
@@ -261,6 +261,7 @@ function display(row, key, unit) {
   if (value == null) return "—";
   if (key === "sun") return clockLabel(value) + " a.m.";
   if (key === "temp") return numbers.format(value) + "°F";
+  if (key === "rain") return value.toLocaleString("en-US",{maximumFractionDigits:3}) + " " + unit;
   return numbers.format(value) + " " + unit;
 }
 function update(announce=false) {
@@ -526,7 +527,7 @@ try {
   const response = await fetch("../hall-of-fame/games.json");
   if (!response.ok) throw new Error();
   const data = await response.json();
-  archive = data.map(v=>({iso:v[0],t:Date.parse(v[0]+"T00:00:00Z"),temp:v[8],sun:readMinutes(v[10]),wind:v[3],gust:v[4],rain:v[6]}));
+  archive = data.map(v=>({iso:v[0],t:Date.parse(v[0]+"T00:00:00Z"),temp:v[8],sun:readMinutes(v[10]),wind:v[3],gust:v[4],rain:v[6]==null?null:v[6]/25.4}));
   const years = [...new Set(archive.map(r=>r.iso.slice(0,4)))].reverse();
   for (const value of years) $("year").add(new Option(value,value));
   if (!years.length) throw new Error();

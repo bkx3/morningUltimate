@@ -6,7 +6,7 @@ const metrics={
   wind:{label:"Sustained wind",index:3,unit:" mph",digits:1,sort:"high",description:"Average of the 7 and 8 a.m. wind speeds"},
   gust:{label:"Wind gust",index:4,unit:" mph",digits:1,sort:"high",description:"Larger of the two sampled gusts"},
   daylight:{label:"Daylight",index:5,unit:" min",digits:1,sort:"low",description:"Minutes after sunrise from 7 to 8 a.m."},
-  rain:{label:"Precipitation",index:6,unit:" mm",digits:1,sort:"high",description:"Total over the game hour"},
+  rain:{label:"Precipitation",index:6,unit:" in",digits:3,sort:"high",description:"Total over the game hour"},
   sun:{label:"Solar irradiance",index:7,unit:" W/m²",digits:0,sort:"high",description:"Average sunlight power reaching each square meter from 7 to 8 a.m. (modeled)"},
 };
 const records=[
@@ -18,7 +18,8 @@ const records=[
 ];
 const $=id=>document.getElementById(id);
 const ui=Object.fromEntries(["records","metric","year","day","chart","chartTip","hoverDate","hoverValue","chartTitle","coverage","chartKey","metricKey","layerKeys","sunriseLabel","sunriseKey","windKey","rainKey","guide","pinMark","hoverMark","detail","pickedDate","pickedValue","pickedContext","sort","metricHead","rows","prev","next","pageStatus","zoomIn","zoomOut","zoomReset","zoomRange"].map(id=>[id,$(id)]));
-const defaults={metric:"firstPull",year:"",day:""};
+const PAST_YEAR="past-year";
+const defaults={metric:"firstPull",year:PAST_YEAR,day:""};
 const clearButtons=[...document.querySelectorAll(".clear-filter")];
 const dayNames={1:"Monday",3:"Wednesday",4:"Thursday",5:"Friday"};
 const formatFull=new Intl.DateTimeFormat("en-US",{weekday:"long",month:"long",day:"numeric",year:"numeric",timeZone:"UTC"});
@@ -33,7 +34,7 @@ const stripHeight=80;
 const weatherStrips={
   sunrise:{title:"Sunrise · a.m. Pacific",color:"--sunrise"},
   wind:{title:"Sustained wind · mph",color:"--wind"},
-  rain:{title:"Rain · mm",color:"--rain"},
+  rain:{title:"Rain · in",color:"--rain"},
 };
 const ctx=ui.chart.getContext("2d");
 // Safari can target GestureEvents at the document and omit their coordinates.
@@ -60,18 +61,38 @@ let drawFrame=0, lastSafariGesture=-Infinity;
 const zoomLabel=new Intl.DateTimeFormat("en-US",{month:"short",day:"numeric",year:"numeric",timeZone:"UTC"});
 const tickDate=new Intl.DateTimeFormat("en-US",{month:"short",day:"numeric",timeZone:"UTC"});
 let visibleChron=[];
+const YEAR_SPAN=365*DAY;
+function rollingYear(now){
+  // Archive dates are Pacific civil dates represented as UTC midnight.
+  const parts=new Intl.DateTimeFormat("en-US",{timeZone:"America/Los_Angeles",year:"numeric",month:"numeric",day:"numeric"}).formatToParts(now);
+  const date=Object.fromEntries(parts.map(part=>[part.type,part.value]));
+  const tomorrow=Date.UTC(+date.year,+date.month-1,+date.day+1);
+  return [tomorrow-YEAR_SPAN,tomorrow-1];
+}
+const pastYearDomain=rollingYear(new Date());
 function fullDomain(){
+  if(ui.year.value===PAST_YEAR)return pastYearDomain;
   const y=Number(ui.year.value);
   return y?[Date.UTC(y,0,1),Date.UTC(y+1,0,1)-1]:[games[0].t,games.at(-1).t];
+}
+// Past year is also an entry point to the archive. Let an outward pinch
+// or the minus button continue straight into the multi-year view.
+function zoomBounds(){
+  return ui.year.value===PAST_YEAR
+    ? [Math.min(games[0].t,pastYearDomain[0]),Math.max(games.at(-1).t,pastYearDomain[1])]
+    : fullDomain();
 }
 function clamp(n,a,b){return Math.min(b,Math.max(a,n));}
 function isZoomed(){return !!view&&view.span<fullDomain()[1]-fullDomain()[0]-DAY/100;}
 function setView(start,span){
   hideHover();
+  const expand=ui.year.value===PAST_YEAR&&span>YEAR_SPAN;
+  if(expand)ui.year.value="";
   const [lo,hi]=fullDomain();
   span=clamp(span,Math.min(14*DAY,hi-lo),hi-lo);
   view={start:clamp(start,lo,hi-span),span};
-  requestDraw();
+  if(expand)filter(selected?.iso,{keepView:true});
+  else requestDraw();
 }
 function requestDraw(){if(!drawFrame)drawFrame=requestAnimationFrame(()=>{drawFrame=0;draw();});}
 function resetView(){cancelInteractions();view=null;draw();}
@@ -85,14 +106,14 @@ function visibleDomain(){
 function zoomBy(factor,at=.5){
   if(!ready)return;
   const [a,b]=visibleDomain(),anchor=a+(b-a)*at;
-  const [lo,hi]=fullDomain();
+  const [lo,hi]=zoomBounds();
   const span=clamp((b-a)*factor,Math.min(14*DAY,hi-lo),hi-lo);
   setView(anchor-span*at,span);
 }
 function zoomControls(t0,t1){
   const span=t1-t0;
   ui.chart.classList.toggle("zoomed",isZoomed());
-  ui.zoomOut.disabled=!isZoomed();
+  ui.zoomOut.disabled=ui.year.value!==PAST_YEAR&&!isZoomed();
   ui.zoomReset.hidden=!isZoomed();
   ui.zoomIn.disabled=span<=14*DAY+.1;
   ui.zoomRange.textContent=zoomLabel.format(Math.floor(t0/DAY)*DAY)+" to "+zoomLabel.format(Math.floor(t1/DAY)*DAY);
@@ -164,12 +185,16 @@ function updateSelected(row,{sync=true,locate=false}={}){
   paintDetail();draw();paintTable();
   if(sync)writeURL();
 }
-function filter(preferred){
-  cancelInteractions();
-  if(activeYear!==ui.year.value){activeYear=ui.year.value;view=null;}
+function filter(preferred,{keepView=false}={}){
+  if(!keepView){
+    cancelInteractions();
+    if(activeYear!==ui.year.value)view=null;
+  }
+  activeYear=ui.year.value;
   const k=ui.metric.value,m=metrics[k];
   for(const b of clearButtons)b.hidden=ui[b.dataset.clear].value===defaults[b.dataset.clear];
-  shown=games.filter(g=>(!ui.year.value||g.iso.slice(0,4)===ui.year.value)&&(!ui.day.value||g.day===Number(ui.day.value)));
+  const [from,to]=fullDomain();
+  shown=games.filter(g=>g.t>=from&&g.t<=to&&(!ui.day.value||g.day===Number(ui.day.value)));
   chron=shown.filter(g=>g.v[m.index]!=null);
   sorted=[...chron].sort((a,b)=>{
     const s=ui.sort.value;
@@ -253,14 +278,14 @@ function weatherReadings(row){
 function drawWeatherStrip(key,top,x0,x1,px,col){
   const layer=weatherStrips[key], sunrise=key==="sunrise";
   const index=sunrise?10:metrics[key].index;
-  const step=key==="wind"?5:1;
+  const step=key==="wind"?5:.05;
   const upper=sunrise?480:Math.max(step,Math.ceil(Math.max(...chron.map(g=>g.v[index]??0))/step)*step);
   const lower=sunrise?330:0;
   const highY=top+20, lowY=top+stripHeight-5;
   const y=value=>sunrise?highY+(value-lower)/(upper-lower)*(lowY-highY):lowY-value/upper*(lowY-highY);
   ctx.fillStyle=col(layer.color);ctx.textAlign="left";ctx.fillText(layer.title,x0,top+8);
   ctx.fillStyle=col("--dim");ctx.textAlign="right";
-  ctx.fillText(sunrise?"5:30":String(upper),x0-8,highY);
+  ctx.fillText(sunrise?"5:30":upper.toLocaleString("en-US"),x0-8,highY);
   ctx.fillText(sunrise?"8:00":"0",x0-8,lowY);
   ctx.strokeStyle=col("--edge");ctx.beginPath();ctx.moveTo(x0,lowY);ctx.lineTo(x1,lowY);ctx.stroke();
   ctx.strokeStyle=ctx.fillStyle=col(layer.color);
@@ -311,9 +336,10 @@ function draw(){
   visibleChron=chron.filter(g=>g.t>=t0&&g.t<=t1);
   // Keep the vertical scale steady while moving through dates. Re-scaling it on
   // every horizontal movement makes points appear to jump under the cursor.
-  const vals=chron.map(g=>g.v[m.index]), a=Math.min(...vals), z=Math.max(...vals), raw=Math.max(1,(z-a)/4);
+  const vals=chron.map(g=>g.v[m.index]), a=Math.min(...vals), z=Math.max(...vals);
+  const raw=Math.max(m===metrics.rain ? 0.01 : 1,(z-a)/4);
   const daylightOnly = ui.metric.value === "daylight";
-  const step = daylightOnly ? 15 : ([1,2,5,10,15,20,25,50,100].find(i=>i>=raw) ?? Math.ceil(raw/100)*100);
+  const step = daylightOnly ? 15 : ([.01,.02,.05,.1,.2,.5,1,2,5,10,15,20,25,50,100].find(i=>i>=raw) ?? Math.ceil(raw/100)*100);
   const lo = daylightOnly ? 0 : Math.floor(a/step)*step;
   const hi = daylightOnly ? 60 : Math.max(lo+step,Math.ceil(z/step)*step);
   const px=t=>x0+(t-t0)/(t1-t0)*(x1-x0), py=v=>y1-(v-lo)/(hi-lo)*(y1-y0);
@@ -326,7 +352,7 @@ function draw(){
     if(r-l>86){ctx.fillStyle=col("--accent");ctx.textAlign="center";ctx.fillText("COVID pause",(l+r)/2,y0+12);}
     ctx.fillStyle=col("--dim");
   }
-  for(let v=lo;v<=hi;v+=step){const y=py(v);ctx.beginPath();ctx.moveTo(x0,y);ctx.lineTo(x1,y);ctx.stroke();ctx.textAlign="right";ctx.fillText(String(v),x0-8,y);}
+  for(let v=lo;v<=hi;v+=step){const y=py(v);ctx.beginPath();ctx.moveTo(x0,y);ctx.lineTo(x1,y);ctx.stroke();ctx.textAlign="right";ctx.fillText(v.toLocaleString("en-US"),x0-8,y);}
   if(showSunrise)drawSunriseBand(t0,t1,px,x0,x1,y0,y1,col);
   strips.forEach((key,i)=>drawWeatherStrip(key,y1+4+i*stripHeight,x0,x1,px,col));
   ctx.fillStyle=col("--dim");
@@ -394,6 +420,8 @@ function showHover(event){
   const row=point.g,m=metrics[ui.metric.value];
   if(hovered===row)return;
   hovered=row;paintGuide();
+  const [start,end]=visibleDomain();
+  if(end-start>YEAR_SPAN){ui.chartTip.hidden=true;return;}
   ui.hoverDate.textContent=formatFull.format(row.t);
   ui.hoverValue.textContent=m.label+" · "+formatGameValue(row.v[m.index],m);
   if(ui.metric.value==="firstPull"){
@@ -493,7 +521,7 @@ ui.chart.addEventListener("touchmove",e=>{
   if(!ready||!chartGeometry)return;
   if(e.touches.length===2){
     e.preventDefault();if(touch?.kind!=="pinch")touch=startPinch(e.touches);
-    const p=pinchTouches(e.touches),[lo,hi]=fullDomain(),span=clamp(touch.span*touch.dist/Math.max(1,p.dist),Math.min(14*DAY,hi-lo),hi-lo);
+    const p=pinchTouches(e.touches),[lo,hi]=zoomBounds(),span=clamp(touch.span*touch.dist/Math.max(1,p.dist),Math.min(14*DAY,hi-lo),hi-lo);
     setView(touch.anchor-span*frac(p.mid),span);ignoreClickUntil=Date.now()+500;
   }else if(e.touches.length===1&&touch?.kind==="pan"){
     const f=e.touches[0],dx=f.clientX-touch.x,dy=f.clientY-touch.y;
@@ -526,7 +554,7 @@ window.addEventListener("gesturechange",e=>{
   if(touch?.kind==="pinch")return;
   if(!safariGesture)beginSafariGesture({scale:1},position);
   const scale=e.scale>0?e.scale:1;
-  const [lo,hi]=fullDomain(),span=clamp(safariGesture.span*safariGesture.scale/scale,Math.min(14*DAY,hi-lo),hi-lo);
+  const [lo,hi]=zoomBounds(),span=clamp(safariGesture.span*safariGesture.scale/scale,Math.min(14*DAY,hi-lo),hi-lo);
   setView(safariGesture.anchor-span*safariGesture.at,span);
   ignoreClickUntil=Date.now()+500;
 },{capture:true,passive:false});
@@ -534,11 +562,17 @@ window.addEventListener("gestureend",e=>{
   if(!safariGesture)return;
   e.preventDefault();safariGesture=null;lastSafariGesture=performance.now();ignoreClickUntil=Date.now()+500;
 },{capture:true,passive:false});
+function readGame(values){
+  const v=values.slice(), index=metrics.rain.index;
+  if(v[index]!=null)v[index]/=25.4; // Source mm to display inches, before scaling or rounding.
+  const iso=v[0], t=Date.parse(iso+"T00:00:00Z");
+  return {v,iso,t,day:new Date(t).getUTCDay()};
+}
 async function start(){
   const response=await fetch("./games.json?v=june1999");
   if(!response.ok)throw new Error("Archive unavailable");
   const all=await response.json();
-  games=all.map(v=>{const t=Date.parse(v[0]+"T00:00:00Z");return {v,iso:v[0],t,day:new Date(t).getUTCDay()};});
+  games=all.map(readGame);
   for(const [k,m] of Object.entries(metrics)){
     const name = k === "sun" ? m.label+" ("+m.unit.trim()+")" : m.label;
     appendOption(ui.metric,k,name);
@@ -548,13 +582,15 @@ async function start(){
   ui.metric.value=Object.hasOwn(metrics,key)?key:defaults.metric;
   const year = q.get("year");
   const years = Array.from(ui.year.options, option=>option.value);
-  if(year && years.includes(year)){
+  if(year==="all"){
+    ui.year.value="";
+  }else if(year && years.includes(year)){
     ui.year.value = year;
   }else if(ui.metric.value === defaults.metric && !year && q.has("date")){
     const dateYear = q.get("date")?.slice(0,4);
-    ui.year.value = years.includes(dateYear) ? dateYear : "";
+    ui.year.value = years.includes(dateYear) ? dateYear : PAST_YEAR;
   }else{
-    ui.year.value = "";
+    ui.year.value = ui.metric.value===defaults.metric ? PAST_YEAR : "";
   }
   if(["1","3","4","5"].includes(q.get("day")))ui.day.value=q.get("day");
   if(["recent","old","high","low"].includes(q.get("sort")))ui.sort.value=q.get("sort");

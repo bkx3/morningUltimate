@@ -10,7 +10,7 @@ const metrics={
 };
 const records=[["cold","Coldest"],["heat","Hottest"],["wind","Windiest · sustained"],["gust","Biggest gust"],["daylight","Darkest"]];
 const $=id=>document.getElementById(id);
-const ui=Object.fromEntries(["records","metric","year","day","chart","chartTip","hoverDate","hoverValue","chartTitle","coverage","detail","pickedDate","pickedValue","pickedContext","sort","metricHead","rows","prev","next","pageStatus","zoomIn","zoomOut","zoomReset","zoomRange","pauseKey"].map(id=>[id,$(id)]));
+const ui=Object.fromEntries(["records","metric","year","day","chart","chartTip","hoverDate","hoverValue","chartTitle","coverage","detail","pickedDate","pickedValue","pickedContext","sort","metricHead","rows","prev","next","pageStatus","zoomIn","zoomOut","zoomReset","zoomRange"].map(id=>[id,$(id)]));
 const defaults={metric:"cold",year:"",day:""};
 const clearButtons=[...document.querySelectorAll(".clear-filter")];
 const dayNames={1:"Monday",3:"Wednesday",4:"Thursday",5:"Friday"};
@@ -81,7 +81,6 @@ function zoomControls(t0,t1){
   ui.zoomReset.hidden=!isZoomed();
   ui.zoomIn.disabled=span<=14*DAY+.1;
   ui.zoomRange.textContent=zoomLabel.format(Math.floor(t0/DAY)*DAY)+" to "+zoomLabel.format(Math.floor(t1/DAY)*DAY);
-  ui.pauseKey.hidden=!(t0<pauseEnd&&t1>pauseStart);
 }
 function ticks(t0,t1,w){
   const span=(t1-t0)/DAY,count=w<500?3:5;

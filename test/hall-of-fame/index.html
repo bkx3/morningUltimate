@@ -56,8 +56,6 @@ select,.control{min-height:44px;background:var(--bg);border:1px solid var(--edge
 .zoom-tools button:disabled{opacity:.45;cursor:default}
 .zoom-tools button[hidden]{display:block;visibility:hidden;pointer-events:none}
 .zoom-tools output{flex:1 1 18rem;min-width:0;font-size:.82rem;color:var(--dim);font-variant-numeric:tabular-nums}
-#explore .pause-key{font-size:.82rem;color:var(--dim);margin:.3rem 0 0}
-.pause-key::before{content:"";display:inline-block;width:.85rem;height:.65rem;background:var(--accentbg);border:1px solid var(--accent);margin-inline-end:.32em;vertical-align:baseline}
 .game-detail{margin:.6rem 0 0;display:grid;grid-template-columns:1fr auto;align-items:center;gap:.2rem .75rem;border-left:4px solid var(--accent);background:var(--accentbg);padding:.7rem .8rem;border-radius:.2rem}
 .game-detail[hidden]{display:none}
 .game-detail strong{font-size:1.07rem}.game-detail .mini{color:var(--dim);font-size:.84rem;grid-column:1/-1}
@@ -105,7 +103,6 @@ details p{margin-top:.55rem;max-width:85ch}
 <div id="chartTip" class="chart-tip" role="tooltip" hidden><strong id="hoverDate"></strong><span id="hoverValue"></span></div>
 </div>
 <p id="chartHelp" class="sr-only">Pinch or use + and − to zoom. Drag or scroll horizontally to pan when zoomed in. Tap a game to inspect it. Arrow keys select games; Home and End select the first and last visible game; 0 restores the full range.</p>
-<p id="pauseKey" class="pause-key" hidden>COVID pause · Mar 18–Aug 28, 2020</p>
 <div class="game-detail" id="detail" aria-live="polite"><strong id="pickedDate"></strong><strong id="pickedValue"></strong><span class="mini" id="pickedContext"></span></div>
 <div class="list">
 <div class="listhead"><h3>Game log</h3><label>Sort <select id="sort"><option value="recent">Newest first</option><option value="old">Oldest first</option><option value="high">Highest value</option><option value="low">Lowest value</option></select></label></div>
@@ -119,6 +116,6 @@ details p{margin-top:.55rem;max-width:85ch}
 </details>
 <noscript><p>Turn on JavaScript to browse the archive.</p></noscript>
 </main>
-<script src="./hall.js?v=hover2" defer></script>
+<script src="./hall.js?v=hover3" defer></script>
 </body></html>
 

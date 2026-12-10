@@ -42,6 +42,20 @@
   .vegas .word { padding: 0 .12em; color: #fff4c5; background: #7d003b; border: .08em dotted #ffe200; font-family: Georgia, serif; text-shadow: 0 0 6px yellow, 3px 3px #d71999; }
   .stamp .word { border: .09em double #ff6448; padding: 0 .12em; color: #ff6448; background: #260101; font-family: "Courier New", monospace; text-transform: uppercase; transform: rotate(-3deg); }
   .pong .word { color: cyan; font-style: italic; text-shadow: 3px 3px #4629d0, 6px 6px #f62aee; }
+  .lettering .word { position: relative; }
+  #droppers .remove-x {
+    display: none; position: absolute; z-index: 1; pointer-events: none;
+    box-sizing: border-box; width: 20px; height: 20px; padding: 0;
+    border: 2px outset #ddd; background: silver; color: #111;
+    font: bold 16px/16px Arial, sans-serif; letter-spacing: 0; text-align: center; text-shadow: none;
+  }
+  .remove-x.top { top: 0; }
+  .remove-x.bottom { bottom: 0; }
+  .remove-x.left { left: 0; }
+  .remove-x.right { right: 0; }
+  @media (hover: hover) and (pointer: fine) {
+    #droppers .name:hover .remove-x, #droppers .word:hover .remove-x { display: block; }
+  }
   .ruling { margin: 19px 0 0; line-height: 1.6; }
   .ruling span { padding: 2px 6px; color: white; background: black; }
   .ruling strong { color: #a7ff28; }
@@ -184,6 +198,27 @@
     }
   }
 
+  function addRemoveButton(item) {
+    var face = item.querySelector(".name, .word");
+    var corners = ["top right", "bottom right", "bottom left", "top left"];
+    var corner = 0;
+    var x = document.createElement("span");
+    x.className = "remove-x " + corners[corner];
+    x.setAttribute("aria-hidden", "true");
+    x.appendChild(document.createTextNode("×"));
+    face.appendChild(x);
+
+    // works fine until you try to use it
+    face.onmousemove = function (event) {
+      var box = x.getBoundingClientRect();
+      if (box.width && event.clientX >= box.left && event.clientX <= box.right &&
+          event.clientY >= box.top && event.clientY <= box.bottom) {
+        corner = (corner + 1 + Math.floor(Math.random() * 3)) % corners.length;
+        x.className = "remove-x " + corners[corner];
+      }
+    };
+  }
+
   function tick() {
     wire.scrollLeft = (wire.scrollLeft + 3) % headline.offsetWidth;
     beat++;
@@ -305,7 +340,10 @@
   music.onpause = releaseHold;
   music.volume = 0.65;
   playMusic();
-  for (var i = 0; i < names.length; i++) dressName(names[i], i);
+  for (var i = 0; i < names.length; i++) {
+    dressName(names[i], i);
+    addRemoveButton(names[i]);
+  }
   for (var j = 0; j < 9; j++) {
     var repeat = headline.cloneNode(true);
     repeat.removeAttribute("id");

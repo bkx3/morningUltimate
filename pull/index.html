@@ -1,0 +1,308 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Mark's big list of PULL DROPPER'S</title>
+<link rel="icon" href="media/disc.png">
+<style>
+  html, body { margin: 0; min-height: 100%; }
+  body { color: white; background: #100526 url("media/dropped-pull.png") repeat; font: bold 18px Arial, Helvetica, sans-serif; }
+  body { position: relative; box-sizing: border-box; min-height: 100vh; padding-bottom: 55px; }
+  #counter { position: absolute; bottom: 12px; left: 0; width: 100%; text-align: center; }
+  #counter img { height: 24px; background: black; border: 3px ridge silver; vertical-align: bottom; }
+  body.party { background-image: url("media/dropped-pull.gif"); }
+  #wire { overflow: hidden; white-space: nowrap; color: #ffff00; background: #09000f; border-top: 3px solid #fc25cb; border-bottom: 3px solid #fc25cb; }
+  #wire span { display: inline-block; padding: 5px 0; font: bold italic 16px/20px Arial, sans-serif; letter-spacing: 1px; }
+  #wire b { color: #ff6edc; }
+  #wire.blink b { visibility: hidden; }
+  #page { margin: 28px 24px 32px; max-width: 950px; }
+  #masthead { margin: 0; }
+  #masthead i { display: table; padding: 0 10px 5px 3px; color: #fff230; font: bold italic 48px/1 Georgia, "Times New Roman", serif; letter-spacing: -2px; text-shadow: 2px 2px #140323, 4px 4px #d92b8c, 6px 6px #21043c; }
+  #masthead img { display: block; width: 850px; max-width: 100%; height: auto; margin-top: 5px; }
+  h1 { display: table; padding: 2px 6px; margin: 24px 0 0; color: #fff; background: #17072c; font: bold italic 21px Arial, sans-serif; }
+  #droppers { padding: 0; margin: 24px 0 12px; list-style: none; }
+  #droppers li { position: relative; max-width: 100%; margin: 0 0 8px; padding: 0 0 0 38px; color: #f4ff1a; font: bold italic 146px/.93 "Times New Roman", Times, serif; letter-spacing: -7px; }
+  .name { position: relative; text-shadow: 2px 2px black, -1px -1px white, 4px 4px #19022c, 6px 6px #fc20ba, 8px 8px #160522; }
+  .echo { position: absolute; line-height: 1; text-shadow: 1px 1px #07000f, -1px -1px #fff; }
+  /* Eleven more deeply regrettable WordArt choices, in order of arrival. */
+  #droppers .lettering { padding: 0; margin: 18px 0; font-size: 0; letter-spacing: normal; }
+  .lettering .word { display: inline-block; max-width: 100%; word-wrap: break-word; box-sizing: border-box; font: bold 88px/1.12 Arial, sans-serif; }
+  .inferno .word { color: #fff277; font-family: Impact, fantasy; text-shadow: 0 -3px #ff8c00, 3px 4px #f00, 6px 7px #650000; background: #230005 url("media/firewall.png") repeat-x bottom; }
+  .party .inferno .word { background-image: url("media/firewall.gif"); }
+  .ransom .word span { padding: 0 .04em; }
+  .terminal .word { padding: 0 .15em; font: bold 88px/1.1 "Courier New", monospace; color: lime; background: black; }
+  .terminal .word:after { content: "_"; }
+  .anaglyph .word { color: white; font-style: italic; text-shadow: -6px 0 red, 6px 0 cyan; letter-spacing: -.05em; }
+  .gold .word { font-family: Georgia, serif; color: gold; text-shadow: -1px -2px #fff59c, 1px 2px #f9b900, 3px 4px #ad5900, 6px 7px #754000, 9px 10px #381900; }
+  .bubblegum .word { font-family: "Comic Sans MS", cursive; color: #ff95df; text-shadow: -3px -3px white, 3px -3px white, -3px 3px white, 3px 3px white, 7px 7px #d30f8b; }
+  .wave .word span { position: relative; display: inline-block; }
+  .hazard .word { padding: 0 .12em; background: #fff000; border: .08em dashed black; color: black; font-family: Impact, fantasy; text-transform: uppercase; }
+  .vegas .word { padding: 0 .12em; color: #fff4c5; background: #7d003b; border: .08em dotted #ffe200; font-family: Georgia, serif; text-shadow: 0 0 6px yellow, 3px 3px #d71999; }
+  .stamp .word { border: .09em double #ff6448; padding: 0 .12em; color: #ff6448; background: #260101; font-family: "Courier New", monospace; text-transform: uppercase; transform: rotate(-3deg); }
+  .pong .word { color: cyan; font-style: italic; text-shadow: 3px 3px #4629d0, 6px 6px #f62aee; }
+  .ruling { margin: 19px 0 0; line-height: 1.6; }
+  .ruling span { padding: 2px 6px; color: white; background: black; }
+  .ruling strong { color: #a7ff28; }
+  .ruling b { color: #ff75df; }
+  #fire { width: 370px; max-width: 100%; height: 33px; background: url("media/firewall.png") repeat-x bottom; }
+  .party #fire { background-image: url("media/firewall.gif"); }
+  #controls { display: inline-block; max-width: 100%; margin-top: 24px; padding: 5px; color: black; background: silver; border: 2px outset #ddd; font: 16px Arial, sans-serif; }
+  button { padding: 3px 7px; font: bold 15px/1.25 Arial, sans-serif; background: #ccc; color: #000; border: 2px outset #eee; cursor: pointer; }
+  button:active { border-style: inset; }
+  #sound { position: relative; min-width: 198px; touch-action: manipulation; -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
+  #fill { position: absolute; left: 0; top: 0; bottom: 0; width: 0; background: #9867db; }
+  #caption { position: relative; }
+  #sound.holding { background: #170b32; color: white; border-style: inset; }
+  #motion { min-width: 92px; }
+  #controls a { color: #000080; padding: 4px; white-space: nowrap; }
+  #controls a:focus, button:focus { outline: 2px dotted black; outline-offset: -3px; }
+  @media (max-width: 620px) {
+    #page { margin: 23px 12px; }
+    #masthead i { font-size: 9vw; letter-spacing: -1px; }
+    h1 { font-size: 18px; }
+    #droppers { margin-top: 19px; }
+    #droppers li { font-size: 23vw; padding-left: 7vw; letter-spacing: -1vw; }
+    #droppers .lettering { padding-left: 0; }
+    .lettering .word { font-size: 16vw; }
+    #controls { line-height: 2; box-sizing: border-box; }
+    button { min-height: 40px; }
+  }
+</style>
+</head>
+<body>
+<div id="wire" aria-hidden="true"><span id="headline">&#9733; THEY DROPPED THE PULL &nbsp; <b>&#9733; MUCH SHAME</b> &nbsp; &#9733; THEY DROPPED THE PULL &nbsp; <b>&#9733; MUCH SHAME</b> &nbsp; </span></div>
+<div id="page">
+  <div id="masthead"><i>Mark's big list of</i> <img src="media/chrome-title.png" alt="PULL DROPPER'S"></div>
+  <h1>WHO DROPPED THE PULL??</h1>
+
+  <!-- To add a pull-dropper, add another LI here. That is the whole database. -->
+  <ul id="droppers">
+    <li>Larry</li>
+  </ul>
+
+  <p class="ruling">
+    <span>Lifetime free drops left: <strong>0</strong></span><br>
+    <span>Next dropped pull: <b>TURNOVER.</b></span>
+  </p>
+  <div id="fire" aria-hidden="true"></div>
+
+  <audio id="music" src="media/click-click-pull.mp3" preload="auto" loop autoplay></audio>
+  <div id="controls">
+    <button type="button" id="sound"><span id="fill" aria-hidden="true"></span><span id="caption">&#9654; Play Click Click Pull</span></button>
+    <button type="button" id="motion">Pause GIFs</button>
+    <a href="https://www.youtube.com/watch?v=YfjTZLxekig">Get the MIDI</a>
+  </div>
+</div>
+<div id="counter"><img src="https://hits.sh/morningultimate.com/pull.svg?style=plastic&amp;label=VIEWS&amp;color=7b1f92&amp;labelColor=210737" referrerpolicy="no-referrer" alt="Page views"></div>
+<script>
+  var music = document.getElementById("music");
+  var soundButton = document.getElementById("sound");
+  var motionButton = document.getElementById("motion");
+  var wire = document.getElementById("wire");
+  var headline = document.getElementById("headline");
+  var names = document.getElementById("droppers").getElementsByTagName("li");
+  var colors = ["#ff4cca", "#46f9ff", "#c2ff37", "#ffb93a"];
+  var beat = 0;
+
+  // The classic zoom text is just the same word eight times.
+  function zoomText(item) {
+    var word = item.firstChild.nodeValue;
+    var face = document.createElement("span");
+    face.className = "name";
+    face.appendChild(document.createTextNode(word));
+    item.removeChild(item.firstChild);
+    for (var i = 0; i < 7; i++) {
+      var copy = document.createElement("span");
+      copy.className = "echo";
+      copy.setAttribute("aria-hidden", "true");
+      copy.style.left = (i * 0.042) + "em";
+      copy.style.top = (i * 0.010 - 0.15) + "em";
+      copy.style.fontSize = (44 + i * 8) + "%";
+      copy.style.color = colors[i % colors.length];
+      copy.appendChild(document.createTextNode(word));
+      item.appendChild(copy);
+    }
+    item.appendChild(face);
+  }
+
+  var treatments = ["zoom", "inferno", "ransom", "pong", "terminal", "anaglyph",
+                    "gold", "bubblegum", "wave", "hazard", "vegas", "stamp"];
+  var reducedMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  function dressName(item, number) {
+    var style = treatments[number % treatments.length];
+    if (style == "zoom") {
+      zoomText(item);
+    } else {
+      var name = item.textContent;
+      var word = document.createElement("span");
+      item.className = "lettering " + style;
+      word.className = "word";
+      item.removeChild(item.firstChild);
+      if (style == "wave" || style == "ransom") {
+        var fonts = ["Georgia", "Impact", "Courier New", "Arial"];
+        for (var i = 0; i < name.length; i++) {
+          var letter = document.createElement("span");
+          letter.appendChild(document.createTextNode(name.charAt(i)));
+          if (style == "wave") {
+            letter.style.top = (Math.sin(i * 1.4) * 0.18) + "em";
+            letter.style.color = colors[i % colors.length];
+          } else {
+            letter.style.fontFamily = fonts[i % fonts.length];
+            letter.style.backgroundColor = colors[i % colors.length];
+            letter.style.color = "#15061c";
+            letter.style.verticalAlign = i % 2 ? "middle" : "baseline";
+          }
+          word.appendChild(letter);
+        }
+        word.setAttribute("aria-label", name);
+      } else {
+        word.appendChild(document.createTextNode(name));
+      }
+      if (style == "pong" && !reducedMotion) {
+        var marquee = document.createElement("marquee");
+        marquee.setAttribute("behavior", "alternate");
+        marquee.setAttribute("scrollamount", "9");
+        marquee.appendChild(word);
+        item.appendChild(marquee);
+      } else {
+        item.appendChild(word);
+      }
+    }
+    // Beyond the first dozen, give each return appearance its own color border.
+    if (number >= treatments.length) {
+      item.style.border = "5px ridge hsl(" + Math.round(number * 137.508 % 360) + ",100%,64%)";
+    }
+  }
+
+  function tick() {
+    wire.scrollLeft = (wire.scrollLeft + 3) % headline.offsetWidth;
+    beat++;
+    if (beat % 15 == 0) wire.className = wire.className ? "" : "blink";
+    if (beat % 20 == 0) {
+      var faces = document.getElementsByClassName("name");
+      for (var i = 0; i < faces.length; i++) {
+        faces[i].style.color = colors[(beat / 20) % colors.length];
+      }
+    }
+  }
+
+  var noTimer;
+  motionButton.onclick = function () {
+    clearTimeout(noTimer);
+    motionButton.innerHTML = "no";
+    noTimer = setTimeout(function () { motionButton.innerHTML = "Pause GIFs"; }, 500);
+  };
+
+  var caption = document.getElementById("caption");
+  var fill = document.getElementById("fill");
+  var holdTimer = null;
+  var heldToStop = false;
+  var waitingForFirstTap = true;
+
+  function showSoundState() {
+    if (!music.paused) caption.innerHTML = "&#9632; Stop the Music (hold 4s)";
+    else if (waitingForFirstTap) caption.innerHTML = "&#9654; Tap anywhere for sound";
+    else caption.innerHTML = "&#9654; Play Click Click Pull";
+  }
+
+  function releaseHold() {
+    clearInterval(holdTimer);
+    holdTimer = null;
+    soundButton.className = "";
+    fill.style.width = "0%";
+    showSoundState();
+  }
+
+  function startHold() {
+    if (holdTimer != null) return;
+    heldToStop = false;
+    if (music.paused) return;
+    var start = new Date().getTime();
+    soundButton.className = "holding";
+    caption.innerHTML = "HOLD IT... 0%";
+    holdTimer = setInterval(function () {
+      var elapsed = new Date().getTime() - start;
+      // The last 18% needs the entire second half of the hold. Naturally.
+      var percent;
+      if (elapsed < 2000) {
+        percent = 82 * elapsed / 2000;
+      } else {
+        var remaining = Math.max(0, 4000 - elapsed) / 2000;
+        percent = 100 - 18 * remaining * remaining;
+      }
+      percent = Math.floor(percent);
+      fill.style.width = percent + "%";
+      caption.innerHTML = "HOLD IT... " + percent + "%";
+      if (elapsed >= 4000) {
+        heldToStop = true;
+        music.pause();
+        releaseHold();
+      }
+    }, 25);
+  }
+
+  // A mouse click, a thumb, or the space bar can all hold the button down.
+  soundButton.onmousedown = function (e) { if (e.button == 0) startHold(); };
+  document.onmouseup = releaseHold;
+  soundButton.onmouseleave = releaseHold;
+  soundButton.ontouchstart = function (e) {
+    if (e.touches.length != 1) { releaseHold(); return; }
+    startHold();
+    if (!music.paused) e.preventDefault();
+  };
+  soundButton.ontouchmove = function (e) {
+    var box = soundButton.getBoundingClientRect();
+    var finger = e.touches[0];
+    if (finger.clientX < box.left || finger.clientX > box.right ||
+        finger.clientY < box.top || finger.clientY > box.bottom) releaseHold();
+  };
+  soundButton.ontouchend = soundButton.ontouchcancel = releaseHold;
+  soundButton.oncontextmenu = function () { return false; };
+  soundButton.onkeydown = function (e) {
+    if ((e.keyCode == 32 || e.keyCode == 13) && !e.repeat) startHold();
+  };
+  soundButton.onkeyup = function (e) {
+    if (e.keyCode == 32 || e.keyCode == 13) releaseHold();
+  };
+  window.onblur = soundButton.onblur = releaseHold;
+  soundButton.onclick = function () {
+    // Releasing a completed hold also fires a click. Swallow that click.
+    if (heldToStop) return;
+    if (music.paused) playMusic();
+  };
+  function playMusic() {
+    var attempt = music.play();
+    if (attempt && attempt.catch) {
+      attempt.catch(function () {
+        if (waitingForFirstTap && music.paused) caption.innerHTML = "&#9654; Tap anywhere for sound";
+      });
+    }
+  }
+
+  // Browsers that block autoplay get another chance on the first real click.
+  document.addEventListener("click", function (event) {
+    if (waitingForFirstTap && !soundButton.contains(event.target)) playMusic();
+  }, false);
+  music.onplay = function () {
+    waitingForFirstTap = false;
+    showSoundState();
+  };
+  music.onpause = releaseHold;
+  music.volume = 0.65;
+  playMusic();
+  for (var i = 0; i < names.length; i++) dressName(names[i], i);
+  for (var j = 0; j < 9; j++) {
+    var repeat = headline.cloneNode(true);
+    repeat.removeAttribute("id");
+    wire.appendChild(repeat);
+  }
+  if (!reducedMotion) {
+    document.body.className = "party";
+    setInterval(tick, 40);
+  }
+</script>
+</body>
+</html>

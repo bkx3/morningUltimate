@@ -65,7 +65,7 @@
   #controls { display: inline-block; max-width: 100%; margin-top: 24px; padding: 5px; color: black; background: silver; border: 2px outset #ddd; font: 16px Arial, sans-serif; }
   button { padding: 3px 7px; font: bold 15px/1.25 Arial, sans-serif; background: #ccc; color: #000; border: 2px outset #eee; cursor: pointer; }
   button:active { border-style: inset; }
-  #sound { position: relative; min-width: 198px; touch-action: manipulation; -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
+  #playSound, #sound { position: relative; min-width: 198px; touch-action: manipulation; -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
   #fill { position: absolute; left: 0; top: 0; bottom: 0; width: 0; background: #9867db; }
   #caption { position: relative; }
   #sound.holding { background: #170b32; color: white; border-style: inset; }
@@ -110,7 +110,8 @@
 
   <audio id="music" src="media/click-click-pull.mp3" preload="auto" loop autoplay></audio>
   <div id="controls">
-    <button type="button" id="sound"><span id="fill" aria-hidden="true"></span><span id="caption">&#9654; Play Click Click Pull</span></button>
+    <button type="button" id="playSound">&#9654; Play the Music</button>
+    <button type="button" id="sound" hidden><span id="fill" aria-hidden="true"></span><span id="caption">&#9632; Stop the Music (hold 4s)</span></button>
     <button type="button" id="motion">Pause GIF's</button>
     <a href="https://youtu.be/bDZSdoPlou8?si=hExUjVDajc1EXySW&amp;t=58" target="_blank" rel="noopener noreferrer">Get the MIDI</a>
   </div>
@@ -120,6 +121,7 @@
 <script>
   var music = document.getElementById("music");
   var soundButton = document.getElementById("sound");
+  var playButton = document.getElementById("playSound");
   var motionButton = document.getElementById("motion");
   var wire = document.getElementById("wire");
   var headline = document.getElementById("headline");
@@ -241,27 +243,24 @@
   var caption = document.getElementById("caption");
   var fill = document.getElementById("fill");
   var holdTimer = null;
-  var heldToStop = false;
   var waitingForFirstTap = true;
 
   function showSoundState() {
-    if (!music.paused) caption.innerHTML = "&#9632; Stop the Music (hold 4s)";
-    else if (waitingForFirstTap) caption.innerHTML = "&#9654; Tap anywhere for sound";
-    else caption.innerHTML = "&#9654; Play Click Click Pull";
+    playButton.hidden = !music.paused;
+    soundButton.hidden = music.paused;
   }
 
   function releaseHold() {
+    if (holdTimer == null) return;
     clearInterval(holdTimer);
     holdTimer = null;
     soundButton.className = "";
     fill.style.width = "0%";
-    showSoundState();
+    caption.innerHTML = "&#9632; Stop the Music (hold 4s)";
   }
 
   function startHold() {
-    if (holdTimer != null) return;
-    heldToStop = false;
-    if (music.paused) return;
+    if (holdTimer != null || music.paused) return;
     var rampDuration = 6000;
     var halfway = rampDuration / 2;
     var stallDuration = 2000;
@@ -284,7 +283,6 @@
       fill.style.width = percent + "%";
       caption.innerHTML = "HOLD IT... " + percent + "%";
       if (elapsed >= rampDuration + stallDuration) {
-        heldToStop = true;
         music.pause();
         releaseHold();
       }
@@ -315,29 +313,29 @@
     if (e.keyCode == 32 || e.keyCode == 13) releaseHold();
   };
   window.onblur = soundButton.onblur = releaseHold;
-  soundButton.onclick = function () {
-    // Releasing a completed hold also fires a click. Swallow that click.
-    if (heldToStop) return;
-    if (music.paused) playMusic();
-  };
+  playButton.onclick = playMusic;
   function playMusic() {
     var attempt = music.play();
     if (attempt && attempt.catch) {
       attempt.catch(function () {
-        if (waitingForFirstTap && music.paused) caption.innerHTML = "&#9654; Tap anywhere for sound";
+        if (waitingForFirstTap && music.paused) playButton.innerHTML = "&#9654; Tap anywhere for sound";
       });
     }
   }
 
   // Browsers that block autoplay get another chance on the first real click.
   document.addEventListener("click", function (event) {
-    if (waitingForFirstTap && !soundButton.contains(event.target)) playMusic();
+    if (waitingForFirstTap && !playButton.contains(event.target) && !soundButton.contains(event.target)) playMusic();
   }, false);
   music.onplay = function () {
     waitingForFirstTap = false;
+    playButton.innerHTML = "&#9654; Play the Music";
     showSoundState();
   };
-  music.onpause = releaseHold;
+  music.onpause = function () {
+    releaseHold();
+    showSoundState();
+  };
   music.volume = 0.65;
   playMusic();
   for (var i = 0; i < names.length; i++) {

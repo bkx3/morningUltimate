@@ -227,6 +227,8 @@
     if (holdTimer != null) return;
     heldToStop = false;
     if (music.paused) return;
+    var holdDuration = 6000;
+    var halfway = holdDuration / 2;
     var start = new Date().getTime();
     soundButton.className = "holding";
     caption.innerHTML = "HOLD IT... 0%";
@@ -234,16 +236,16 @@
       var elapsed = new Date().getTime() - start;
       // The last 18% needs the entire second half of the hold. Naturally.
       var percent;
-      if (elapsed < 2000) {
-        percent = 82 * elapsed / 2000;
+      if (elapsed < halfway) {
+        percent = 82 * elapsed / halfway;
       } else {
-        var remaining = Math.max(0, 4000 - elapsed) / 2000;
+        var remaining = Math.max(0, holdDuration - elapsed) / halfway;
         percent = 100 - 18 * remaining * remaining;
       }
       percent = Math.floor(percent);
       fill.style.width = percent + "%";
       caption.innerHTML = "HOLD IT... " + percent + "%";
-      if (elapsed >= 4000) {
+      if (elapsed >= holdDuration) {
         heldToStop = true;
         music.pause();
         releaseHold();

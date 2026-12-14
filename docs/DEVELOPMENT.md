@@ -17,6 +17,8 @@ production bundle. GitHub Pages serves committed files from `main`.
 | `scripts/set-weather-message.mjs` | Existing expiring-notice editor |
 | `scripts/archive/` | Recovered original builder, source notes and offline site exporter |
 | `data/archive/` | Weather source snapshot, original summary, provenance and schedule exceptions |
+| `scripts/archive/refresh.py` | Incremental completed-game refresh; prepares and applies reviewed candidates |
+| `data/archive/refresh-state.json` | Postgame additions, provisional replacements and reproducible source samples |
 
 The game began in 1999. The current weather archive reaches June 1999 through two backfills
 extending the original December 2001 snapshot. See `docs/ARCHIVE.md` for the
@@ -93,6 +95,61 @@ chart sections. The former asset URLs continue to serve cached pages.
 
 The first public Hall of Fame release uses the staging version at `4ae0e0e`.
 
+## Refreshing the Almanac after games
+
+Brian authorized automatic Almanac updates after every game on December 14, 2026.
+The scheduled task checks daily around 9 a.m. `America/Los_Angeles`, after the
+regular 7–8 a.m. game. The daily cadence also covers explicitly announced extra
+games and retries pending weather on days without games. The existing early
+morning/evening homepage forecast task remains separate.
+
+Start from a clean copy of the latest `main` and prepare a candidate in a new
+directory. The command never overwrites deployed data while fetching:
+
+```sh
+python3 scripts/archive/refresh.py --output-dir /tmp/mu-almanac-candidate
+```
+
+Review the report and candidate. New dates must be completed eligible mornings;
+the only replacements are provisional weather becoming ERA5 or newer provisional
+values. Original finalized historical rows and all original source hashes must
+remain unchanged. Cancellations, the COVID pause and explicit historical game
+evidence stay intact. A moved or retimed game needs separate handling; it must
+never be silently added with ordinary Mayfield weather. Missing source data stays
+pending for a later run. Never use the homepage forecast as archive input.
+
+Apply the reviewed candidate locally, then validate before publishing:
+
+```sh
+python3 scripts/archive/refresh.py --apply /tmp/mu-almanac-candidate
+node scripts/check.mjs
+node --test tests/*.test.mjs
+python3 -m unittest discover -s tests -p 'test_archive_refresh.py'
+python3 scripts/archive/export_site.py --check
+git diff --check
+```
+
+Apply rejects a candidate if its source data or schedule changed during review.
+A routine update may change only `data/archive/refresh-state.json` and these four
+identical data mirrors: `almanac/games.json`, `test/almanac/games.json`,
+`hall-of-fame/games.json`, and `test/hall-of-fame/games.json`. Publish all changed
+data files in one commit directly to `main`, using a non-forced push or the
+connector's expected-head check. If `main` moved, rebuild from the latest source.
+Do not run the UI release script for a data-only update.
+
+Wait for Pages and verify the [live Almanac data](https://morningultimate.com/almanac/games.json)
+against the candidate, including its newest date and provisional flags. The
+Almanac revalidates its local JSON on each page load. Successful updates and
+unchanged runs are silent; report persistent failures or schedule exceptions
+that need Brian's attention. Normal ERA5 publication delay is not a failure.
+
+The original 4,238-row snapshot remains reproducible with
+`python3 scripts/archive/export_site.py --baseline-only --output /tmp/mu-baseline.json`.
+Use a new output path. Tests of fixed historical examples read that immutable
+baseline; validation of deployed data checks the baseline plus incremental
+updates. The refresh preserves the original weather aggregation and Pacific
+daylight-saving calculations. See `docs/ARCHIVE.md` for the source model policy.
+
 ## Refreshing the weather line
 
 Run `node scripts/build-weather.mjs` from the repo root. The only generated file is
@@ -122,6 +179,8 @@ refresh after changing the schedule or archive.
   at the historical Mayfield coordinates. Use Copernicus ERA5, then ECMWF IFS
   where ERA5 is pending. These estimates can rule out a streak or supply the
   last game's temperature. They never enter the record rankings or the Almanac.
+  The separate postgame refresh requires complete paired weather samples before
+  it can publish a provisional Almanac row.
   A missing reading blocks comparisons that depend on it. Never compare two forecasts.
 - A new overall record takes priority. Then flag a difference of 10°F or more
   between rounded first pulls less than a week apart, using the most recent

@@ -2,13 +2,13 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import vm from "node:vm";
+import archive from "./helpers/archive-baseline.mjs";
 
 // Exercise the real handlers without a browser. Native Safari input and layout
 // still require a trackpad check on staging; these tests do not simulate Safari.
 const root = new URL("../", import.meta.url);
 const source = (await readFile(new URL("test/almanac/hall.js", root), "utf8"))
   .replace(/start\(\)\.catch\([\s\S]*$/, "");
-const archive = JSON.parse(await readFile(new URL("test/almanac/games.json", root), "utf8"));
 const DAY = 86400000;
 
 class Element {
@@ -429,4 +429,39 @@ test("whole-degree labels preserve distinct readings and record rankings",()=>{
     return [pointForGame.get(sorted[i-1]).y,pointForGame.get(sorted[i]).y];
   })()`);
   assert(heights[0]<heights[1],"Distinct temperatures with matching labels still plot at different heights");
+});
+
+test("provisional weather stays visible but cannot set weather records until finalized",()=>{
+  const h=harness(),keys=["cold","heat","wind","gust","rain","sun"];
+  const before=keys.map(key=>h.run(`recordFor(${JSON.stringify(key)}).iso`));
+  h.run(`games.push(readGame(["2026-12-07",-20,120,80,160,0,250,2000,-20,120,"07:30:00",1]));
+    ui.metric.value="firstPull";ui.sort.value="recent";filter("2026-12-07")`);
+  assert.equal(h.run("selected.iso"),"2026-12-07");
+  assert(h.run('chron.some(row=>row.iso==="2026-12-07")'));
+  assert.match(h.elements.get("pickedContext").textContent,/Provisional weather · ECMWF IFS/);
+  assert.doesNotMatch(h.elements.get("pickedContext").textContent,/Extra game/);
+  assert.deepEqual(keys.map(key=>h.run(`recordFor(${JSON.stringify(key)}).iso`)),before);
+  assert.equal(h.run('recordFor("daylight").iso'),"2026-12-07");
+  h.run("delete selected.v[11];paintDetail()");
+  assert.doesNotMatch(h.elements.get("pickedContext").textContent,/Provisional weather/);
+  assert.equal(h.run('recordFor("cold").iso'),"2026-12-07");
+});
+
+test("extra game labels preserve known evidence without inferring Thanksgiving or confirmed play",()=>{
+  const h=harness();h.run('ui.metric.value="firstPull";ui.sort.value="recent"');
+  h.run('filter("2022-11-24")');
+  assert.match(h.elements.get("pickedContext").textContent,/Thanksgiving extra game · announced at 7 a\.m\./);
+  assert.doesNotMatch(h.elements.get("pickedContext").textContent,/confirmed played/);
+  for(const date of ["2023-11-23","2024-11-28","2026-11-26"]){
+    h.run(`filter(${JSON.stringify(date)})`);
+    assert.match(h.elements.get("pickedContext").textContent,/Thanksgiving extra game · confirmed played/);
+  }
+  for(const [date,day] of [["2026-12-08","Tuesday"],["2026-12-10","Thursday"],["2026-12-12","Saturday"],["2026-12-13","Sunday"]]){
+    h.run(`games.push(readGame([${JSON.stringify(date)},45,48,1,3,40,0,20,45,48,"07:20:00"]));filter(${JSON.stringify(date)})`);
+    const context=h.elements.get("pickedContext").textContent;
+    assert.match(context,/Extra game · announced at 7 a\.m\./);
+    assert.doesNotMatch(context,/Thanksgiving|confirmed played/);
+    const buttons=h.elements.get("rows").children[0].children.map(row=>row.children[0].children[0]);
+    assert(buttons.find(button=>button.dataset.date===date).textContent.startsWith(day+", "));
+  }
 });

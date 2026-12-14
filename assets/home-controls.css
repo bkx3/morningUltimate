@@ -81,3 +81,33 @@ html { scrollbar-gutter: stable both-edges; }
   cursor: pointer;
 }
 .calendar-status:not(:empty) { margin-top: 8px; font-size: 0.9em; }
+
+/* Only the noteworthy line uses the smaller type from the homepage preview. */
+.weather-fact {
+  display: block;
+  margin-top: clamp(.45rem, 1.2vw, 1.1rem);
+  color: #c1c2c9;
+  font-size: clamp(1.15rem, 3.2vw, 2.75rem);
+  font-weight: 650;
+  line-height: 1.18;
+  text-align: left;
+  text-transform: none;
+  text-shadow: none;
+  text-wrap: balance;
+}
+
+.weather-fact a {
+  color: inherit;
+  text-decoration-thickness: .08em;
+  text-underline-offset: .13em;
+}
+
+.weather-fact a:hover { text-decoration-thickness: .14em; }
+
+@media (prefers-color-scheme: light) {
+  .weather-fact { color: #484a55; }
+}
+
+@media (max-width: 720px) {
+  .weather-fact { text-align: center; }
+}

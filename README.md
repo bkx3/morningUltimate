@@ -31,9 +31,19 @@ checklists, and [the archive guide](docs/ARCHIVE.md) for sources and schedule ex
 
 The map area is Apple Maps-only. A live embedded Apple map requires a MapKit JS token from Apple Developer; once available, set `window.MORNING_ULTIMATE_MAPKIT_TOKEN` before the closing page script in `index.html`.
 
+## Weather at first pull
+
+Run `node scripts/build-weather.mjs` to prepare the next Mayfield forecasts in
+`data/game-weather.json`. The homepage compares unusual 7 a.m. temperatures with
+archived first pulls. It links the comparison to the relevant MU Almanac game.
+The [weather refresh guide](docs/DEVELOPMENT.md#refreshing-the-weather-line)
+covers sources, thresholds, expiry and publishing.
+
 ## Temporary Weather-Line Message
 
-The large headline line that normally says `rain or shine` can be temporarily replaced through `weather-message.json`. `index.html` checks that file before fetching live weather. If `text` is non-empty and `expiresAt` is still in the future, the site shows `text`; once `expiresAt` passes, the site automatically goes back to the normal weather text.
+Use `weather-message.json` for a temporary message. A schedule notice such as a
+field change comes first. Otherwise the homepage displays nonempty `text` until
+`expiresAt`, then resumes the normal weather line automatically.
 
 Current inactive state:
 

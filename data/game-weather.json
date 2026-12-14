@@ -1,0 +1,35 @@
+{
+  "issuedAt": "2026-12-14T04:45:57+00:00",
+  "games": {
+    "2026-12-14": {
+      "temperature": 40,
+      "aside": "even if it's cold!",
+      "fact": {
+        "date": "2023-02-01",
+        "before": "It might be 40°F at first pull. The archive’s ",
+        "link": "last start that cold",
+        "after": " was Feb 1, 2023."
+      }
+    },
+    "2026-12-16": {
+      "temperature": 40,
+      "aside": "even if it's cold!",
+      "fact": {
+        "date": "2023-02-01",
+        "before": "It might be 40°F at first pull. The archive’s ",
+        "link": "last start that cold",
+        "after": " was Feb 1, 2023."
+      }
+    },
+    "2026-12-18": {
+      "temperature": 42,
+      "aside": "even if it's foggy!",
+      "fact": {
+        "date": "2022-12-16",
+        "before": "It might be 42°F at first pull. Only ",
+        "link": "27 of 358 December starts",
+        "after": " in the archive were that cold or colder."
+      }
+    }
+  }
+}

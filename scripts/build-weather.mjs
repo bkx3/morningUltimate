@@ -1,55 +1,97 @@
 import { readFile, writeFile } from "node:fs/promises";
 import { pathToFileURL } from "node:url";
-import { gameOn } from "../assets/game-schedule.js";
+import { comparableGame, comparisonWindow, recentStarts } from "./recent-starts.mjs";
 import { freshForecast } from "../assets/game-weather.js";
 
 const dayMs = 86400000;
-const formatDate = new Intl.DateTimeFormat("en-US", {
-  month: "short", day: "numeric", year: "numeric", timeZone: "UTC",
-});
-const formatMonth = new Intl.DateTimeFormat("en-US", { month: "long", timeZone: "UTC" });
+const dateLabel = options => new Intl.DateTimeFormat("en-US", { ...options, timeZone: "UTC" });
+const fullDate = dateLabel({ month: "long", day: "numeric", year: "numeric" });
+const monthName = dateLabel({ month: "long" });
+const weekday = dateLabel({ weekday: "long" });
+const rounded = row => Math.round(row[8]);
 
-// Use the Almanac's displayed first-pull precision, never the game's low or the daily low.
-// Rows are chronological. Column 11 marks provisional weather, excluded from records.
-export function temperatureFact(rows, date, temperature) {
+// Keep late estimates separate from the finalized record holders. They can rule out
+// a streak or tell us what changed since the last game, but never set a record.
+export function temperatureFact(rows, date, temperature, pending = []) {
   if (!Number.isFinite(temperature)) return null;
   const history = rows.filter(row => row[0] < date && !row[11] && Number.isFinite(row[8]));
-  if (history.length < 365) return null;
   const degrees = Math.round(temperature);
-  const month = history.filter(row => row[0].slice(5, 7) === date.slice(5, 7));
   const when = new Date(date);
-  for (const cold of [true, false]) {
-    const matches = row => cold ? Math.round(row[8]) <= degrees : Math.round(row[8]) >= degrees;
-    const extremes = history.filter(matches);
-    const last = extremes.at(-1);
-    const adjective = cold ? "cold" : "warm";
-    const recordFact = (sample, description) => {
-      const record = sample.reduce((a, b) => (cold ? b[8] < a[8] : b[8] > a[8]) ? b : a);
-      return {
-        date: record[0], before: `At ${degrees}°F, this might be the `,
-        link: `${adjective}est ${description} in the archive`, after: ".",
-      };
-    };
-    if (!last) return recordFact(history, "first pull");
-    // The archive can lag the schedule. Never imply coverage through yesterday.
-    if (extremes.length <= history.length * 0.05 && when - Date.parse(last[0]) >= 365 * dayMs) {
-      const stamp = formatDate.format(new Date(last[0])).replaceAll(" ", "\u00a0");
-      return {
-        date: last[0], before: `It might be ${degrees}°F at first\u00a0pull. The archive’s `,
-        link: `last start that ${adjective}`, after: ` was ${stamp}.`,
-      };
-    }
-    const seasonal = month.filter(matches);
-    if (month.length >= 100 && seasonal.length <= month.length * 0.10) {
-      if (!seasonal.length) return recordFact(month, `${formatMonth.format(when)} start`);
-      return {
-        date: seasonal.at(-1)[0], before: `It might be ${degrees}°F at first\u00a0pull. Only `,
-        link: `${seasonal.length} of ${month.length} ${formatMonth.format(when)} starts`,
-        after: ` in the archive ${seasonal.length === 1 ? "was" : "were"} that ${adjective} or\u00a0${adjective}er.`,
+  const firstPull = `It might be ${degrees}°F at first\u00a0pull`;
+  const lastGame = history.at(-1);
+  const previous = pending.at(-1) ?? (lastGame && {
+    date: lastGame[0], temperature: lastGame[8], linked: true,
+  });
+  let swing = null;
+  if (Number.isFinite(previous?.temperature) && when - Date.parse(previous.date) < 7 * dayMs) {
+    const change = degrees - Math.round(previous.temperature);
+    if (Math.abs(change) >= 10) {
+      const day = weekday.format(new Date(previous.date));
+      swing = {
+        date: previous.linked ? previous.date : null, before: `${firstPull}, `,
+        link: `${Math.abs(change)}° ${change < 0 ? "colder" : "warmer"} than ${day}’s game`, after: "!",
       };
     }
   }
-  return null;
+
+  if (history.length < 365) return swing;
+  const year = Number(date.slice(0, 4));
+  const thisYear = history.filter(row => row[0].startsWith(String(year)));
+  const lastYear = history.filter(row => row[0].startsWith(String(year - 1)));
+  const month = history.filter(row => row[0].slice(5, 7) === date.slice(5, 7));
+  const monthLabel = monthName.format(when);
+  const gameFact = (row, link) => ({
+    date: row[0], before: `${degrees}°F at first\u00a0pull? That might be our `, link, after: ".",
+  });
+
+  for (const cold of [true, false]) {
+    const adjective = cold ? "cold" : "warm";
+    const matches = value => cold ? value <= degrees : value >= degrees;
+    const extreme = sample => sample.reduce((a, b) => (cold ? b[8] < a[8] : b[8] > a[8]) ? b : a);
+    const extremes = history.filter(row => matches(rounded(row)));
+    const seasonal = month.filter(row => matches(rounded(row)));
+    const rare = extremes.length <= history.length * 0.05;
+    const unusualMonth = month.length >= 100 && seasonal.length <= month.length * 0.10;
+    if (!rare && !unusualMonth) continue;
+    const clear = game => Number.isFinite(game.temperature) && !matches(Math.round(game.temperature));
+    const uninterrupted = pending.every(clear);
+    const last = extremes.at(-1);
+    if (!last && uninterrupted) {
+      return gameFact(extreme(history), `${adjective}est game on record`);
+    }
+    if (swing) return swing;
+    if (rare && last && uninterrupted && when - Date.parse(last[0]) >= 365 * dayMs) {
+      const stamp = fullDate.format(new Date(last[0])).replace(", ", ",\u00a0");
+      return gameFact(last, `${adjective}est game since ${stamp}`);
+    }
+    // The preceding calendar year can still be complete when recent readings are missing.
+    if (lastYear.length >= 75 && lastYear[0][0] <= `${year - 1}-01-03` &&
+        lastYear.at(-1)[0] >= `${year - 1}-12-29` &&
+        !rows.some(row => row[0].startsWith(String(year - 1)) && (row[11] || !Number.isFinite(row[8]))) &&
+        !lastYear.some(row => matches(rounded(row)))) {
+      const label = date.slice(5) <= "01-03" ? `in ${year - 1}` : "last year";
+      return {
+        date: extreme(lastYear)[0], before: `${firstPull}. That’s `,
+        link: `${adjective}er than any game we played ${label}`, after: ".",
+      };
+    }
+    if (thisYear.length >= 12 && thisYear[0][0] <= `${year}-01-03` && uninterrupted &&
+        !thisYear.some(row => matches(rounded(row)))) {
+      return gameFact(extreme(thisYear), `${adjective}est game so far in ${year}`);
+    }
+    if (!unusualMonth) continue;
+    if (!seasonal.length && pending.filter(game => game.date.slice(5, 7) === date.slice(5, 7)).every(clear)) {
+      return gameFact(extreme(month), `${adjective}est ${monthLabel} game on record`);
+    }
+    if (seasonal.length) {
+      return {
+        date: seasonal.at(-1)[0], before: `${firstPull}. Only `,
+        link: `${seasonal.length} of our ${month.length} ${monthLabel} games`,
+        after: ` started that ${adjective} or\u00a0${adjective}er.`,
+      };
+    }
+  }
+  return swing;
 }
 
 function ordinaryAside(hours) {
@@ -65,22 +107,21 @@ function ordinaryAside(hours) {
   return hours[0].temperature < 50 ? "even if it's cold!" : "rain or shine";
 }
 
-export function buildWeather(schedule, rows, properties, now = Date.now()) {
+export function buildWeather(schedule, rows, properties, now = Date.now(), starts = {}) {
   const { updateTime: issuedAt, periods } = properties;
   if (!freshForecast(issuedAt, now)) throw Error("Stale NWS forecast");
   const games = {};
   for (const seven of periods) {
     if (!/^\d{4}-\d{2}-\d{2}T07:00:00-0[78]:00$/.test(seven.startTime) || Date.parse(seven.startTime) <= now) continue;
     const date = seven.startTime.slice(0, 10);
-    const game = gameOn(schedule, date);
-    if (!game || game.canceled || game.start !== "07:00" || game.end !== "08:00" ||
-        game.location !== schedule.location) continue;
+    if (!comparableGame(schedule, date)) continue;
     const eight = periods.find(p => p.startTime === seven.endTime);
     const hours = [seven, eight].filter(Boolean);
     if (seven.temperatureUnit !== "F" || !Number.isFinite(seven.temperature)) continue;
     const temperature = seven.temperature;
     const aside = ordinaryAside(hours);
-    const fact = temperatureFact(rows, date, temperature);
+    const pending = comparisonWindow(schedule, rows, date, starts);
+    const fact = temperatureFact(rows, date, temperature, pending);
     games[date] = { temperature, aside, ...(fact && { fact }) };
   }
   if (!Object.keys(games).length) throw Error("No upcoming Mayfield starts in the NWS forecast");
@@ -98,7 +139,12 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     signal: AbortSignal.timeout(20000),
   });
   if (!response.ok) throw Error(`NWS forecast unavailable (${response.status})`);
-  const weather = buildWeather(schedule, rows, (await response.json()).properties);
+  const now = Date.now();
+  const starts = await recentStarts(rows, now).catch(error => {
+    console.warn("Skipping comparisons that need recent games:", error.message);
+    return {};
+  });
+  const weather = buildWeather(schedule, rows, (await response.json()).properties, now, starts);
   const target = "data/game-weather.json";
   const current = await read(target).catch(error => {
     if (error.code !== "ENOENT") throw error;

@@ -20,6 +20,6 @@ export function weatherLine(game, message, forecast, now = Date.now()) {
   const { date, before, link, after } = day.fact;
   return {
     before, link, after,
-    href: `/almanac/?metric=firstPull&year=${date.slice(0, 4)}&date=${date}#explore`,
+    href: date && `/almanac/?metric=firstPull&year=${date.slice(0, 4)}&date=${date}#explore`,
   };
 }

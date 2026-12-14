@@ -9,15 +9,15 @@ let renderedGame = "";
 
 function setWeatherLine(line) {
   const element = document.getElementById("weatherLine");
-  element.classList.toggle("headline-line", !line.href);
-  element.classList.toggle("weather-fact", !!line.href);
-  if (!line.href) {
+  element.classList.toggle("headline-line", !line.link);
+  element.classList.toggle("weather-fact", !!line.link);
+  if (!line.link) {
     element.textContent = line.text;
   } else {
     element.style.removeProperty("font-size");
     element.style.removeProperty("letter-spacing");
-    const link = document.createElement("a");
-    link.href = line.href;
+    const link = document.createElement(line.href ? "a" : "span");
+    if (line.href) link.href = line.href;
     link.textContent = line.link.replace(/ (\S+)$/, "\u00a0$1");
     element.replaceChildren(line.before, link, line.after);
   }

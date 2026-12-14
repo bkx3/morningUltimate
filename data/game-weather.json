@@ -6,19 +6,19 @@
       "aside": "even if it's cold!",
       "fact": {
         "date": "2023-02-01",
-        "before": "It might be 40°F at first pull. The archive’s ",
-        "link": "last start that cold",
-        "after": " was Feb 1, 2023."
+        "before": "40°F at first pull? That might be our ",
+        "link": "coldest game since February 1, 2023",
+        "after": "."
       }
     },
     "2026-12-16": {
       "temperature": 40,
       "aside": "even if it's cold!",
       "fact": {
-        "date": "2023-02-01",
-        "before": "It might be 40°F at first pull. The archive’s ",
-        "link": "last start that cold",
-        "after": " was Feb 1, 2023."
+        "date": "2025-01-27",
+        "before": "It might be 40°F at first pull. That’s ",
+        "link": "colder than any game we played last year",
+        "after": "."
       }
     },
     "2026-12-18": {
@@ -27,8 +27,8 @@
       "fact": {
         "date": "2022-12-16",
         "before": "It might be 42°F at first pull. Only ",
-        "link": "27 of 358 December starts",
-        "after": " in the archive were that cold or colder."
+        "link": "27 of our 358 December games",
+        "after": " started that cold or colder."
       }
     }
   }

@@ -19,9 +19,10 @@ source CSVs retain their inherited `assumed_played` status, with confirmed play
 and announcements distinguished in the exception manifest. Use Pacific civil
 time and its historical daylight-saving rules.
 
-Public record claims use “coldest in the archive,” “hottest in the archive” and
-equivalent scoped wording. Forecast comparisons retain uncertainty such as
-“might.” The founding year and the weather coverage dates have separate metadata.
+Write the homepage weather line as players talking to each other. Use “our game”
+and “we played” with a specific comparison date, season, year or “on record.”
+Keep forecasts conditional with “might.” Records still use the documented
+weather coverage, which starts after the game was founded.
 
 Mayfield (`37.4229218, -122.1435578`) is the recovered builder's fixed weather reference, not a claim that
 every game took place there. Record other start times separately.

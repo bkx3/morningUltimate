@@ -114,11 +114,22 @@ refresh after changing the schedule or archive.
   game. Keep the archive and its precision intact. Never append a forecast to it.
   The archive uses modeled temperatures and an assumed schedule, and it can lag
   the current game. Scope comparisons accordingly.
-- Show a possible record if the forecast beats the rounded archive extreme. For
-  starts in the coldest or warmest 5% with no equally extreme start in at least
-  365 days, link the last one that cold or warm. Otherwise use the same calendar
-  month's outer 10% to show a monthly record or exact count. Count ties. Require
-  at least 365 archived starts overall and 100 for a monthly comparison.
+- Write the line as a player talking to teammates. Use “we” and “our” and keep
+  technical source descriptions in the Almanac. Link just the comparison to the
+  relevant 7 a.m. game. If a recent game has no Almanac entry, omit the link.
+- `scripts/recent-starts.mjs` requests completed mornings since the last finalized
+  start from [Open-Meteo](https://open-meteo.com/en/docs/historical-weather-api)
+  at the historical Mayfield coordinates. Use Copernicus ERA5, then ECMWF IFS
+  where ERA5 is pending. These estimates can rule out a streak or supply the
+  last game's temperature. They never enter the record rankings or the Almanac.
+  A missing reading blocks comparisons that depend on it. Never compare two forecasts.
+- A new overall record takes priority. Then flag a difference of 10°F or more
+  between rounded first pulls less than a week apart, using the most recent
+  comparable game after schedule exceptions. Name the weekday. For other facts,
+  require 365 finalized starts. Use the outer 5% overall or the outer 10% for
+  the month (at least 100 monthly starts). Include ties in the counts.
+  Prefer a “since” date for stretches of at least 365 days. Otherwise compare
+  against last year, this year so far (at least 12 games), or the same month.
 - Schedule notices win, then unexpired manual messages, then the in-game line.
   For an upcoming regular game, use a noteworthy comparison or the usual aside.
   Recheck on each visible minute, including when a tab becomes visible again.

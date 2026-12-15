@@ -1,13 +1,11 @@
 import assert from "node:assert/strict";
-import { readFile } from "node:fs/promises";
 import test from "node:test";
+import archive from "./helpers/archive-baseline.mjs";
 import { nextGame } from "../assets/game-schedule.js";
 import { weatherLine } from "../assets/game-weather.js";
 import { buildWeather, temperatureFact } from "../scripts/build-weather.mjs";
 import { comparisonWindow, recentStarts } from "../scripts/recent-starts.mjs";
 
-const read = async path => JSON.parse(await readFile(new URL("../" + path, import.meta.url), "utf8"));
-const archive = await read("almanac/games.json");
 const schedule = {
   firstDate: "2026-01-01", weekdays: [1, 3, 5], start: "07:00", end: "08:00",
   location: "Mayfield", exceptions: {},

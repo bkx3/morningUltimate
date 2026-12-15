@@ -21,7 +21,13 @@ const ui=Object.fromEntries(["records","metric","year","day","chart","chartTip",
 const PAST_YEAR="past-year";
 const defaults={metric:"firstPull",year:PAST_YEAR,day:""};
 const clearButtons=[...document.querySelectorAll(".clear-filter")];
-const dayNames={1:"Monday",3:"Wednesday",4:"Thursday",5:"Friday"};
+const dayNames={0:"Sunday",1:"Monday",2:"Tuesday",3:"Wednesday",4:"Thursday",5:"Friday",6:"Saturday"};
+const extraGameEvidence={
+  "2022-11-24":"Thanksgiving extra game · announced at 7 a.m.",
+  "2023-11-23":"Thanksgiving extra game · confirmed played",
+  "2024-11-28":"Thanksgiving extra game · confirmed played",
+  "2026-11-26":"Thanksgiving extra game · confirmed played",
+};
 const formatFull=new Intl.DateTimeFormat("en-US",{weekday:"long",month:"long",day:"numeric",year:"numeric",timeZone:"UTC"});
 const formatShort=new Intl.DateTimeFormat("en-US",{month:"short",day:"numeric",year:"numeric",timeZone:"UTC"});
 const formatAxis=new Intl.DateTimeFormat("en-US",{month:"short",timeZone:"UTC"});
@@ -173,7 +179,9 @@ function paintDetail(){
   if(a[8]!=null&&a[9]!=null)parts.push("7 a.m. "+fmt(a[8],metrics.cold)+", 8 a.m. "+fmt(a[9],metrics.heat));
   if(a[5]!=null)parts.push(formatGameValue(a[5],metrics.daylight)+" of daylight");
   if(a[10]){const [h,minute]=a[10].split(":");parts.push("sunrise "+Number(h)+":"+minute+" a.m.");}
-  if(row.day===4)parts.push(row.iso==="2022-11-24"?"Thanksgiving extra game · announced at 7 a.m.":"Thanksgiving extra game · confirmed played");
+  if(extraGameEvidence[row.iso])parts.push(extraGameEvidence[row.iso]);
+  else if(![1,3,5].includes(row.day))parts.push("Extra game · announced at 7 a.m.");
+  if(a[11])parts.push("Provisional weather · ECMWF IFS");
   if(ui.metric.value==="firstPull")parts.push(...weatherReadings(row));
   ui.pickedContext.textContent=parts.join(" · ");
 }
@@ -603,7 +611,7 @@ function readGame(values){
   return {v,iso,t,day:new Date(t).getUTCDay()};
 }
 async function start(){
-  const response=await fetch("./games.json?v=june1999");
+  const response=await fetch("./games.json",{cache:"no-cache"});
   if(!response.ok)throw new Error("Archive unavailable");
   const all=await response.json();
   games=all.map(readGame);

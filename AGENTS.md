@@ -15,6 +15,13 @@
   Run `python3 scripts/archive/export_site.py --check` to reproduce the site data.
   Preserve the explicit schedule exceptions; the source CSV includes unplayed dates.
   Write candidates to a separate path and review before replacing deployed JSON.
+- Keep the Almanac current after completed games. The daily postgame refresh is
+  authorized to publish reviewed data updates directly to `main`; follow
+  `docs/DEVELOPMENT.md#refreshing-the-almanac-after-games`. Use the incremental
+  refresh command, retain the immutable baseline and keep all four JSON copies
+  identical. Replace provisional IFS with ERA5 as it becomes available. Never
+  append future or in-progress games, fill missing weather with forecasts, or
+  treat changed venues or start times as ordinary Mayfield games.
 - Preserve COVID and individual cancellations, Thanksgiving exceptions, play
   evidence labels, the 7–8 a.m. window, and modeled-weather attribution.
 - Serve prepared weather data locally. Do not publish private group messages,

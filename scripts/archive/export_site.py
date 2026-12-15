@@ -85,6 +85,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--source', type=Path, action='append', help='Source CSV; repeat for multiple snapshots')
     parser.add_argument('--exceptions', type=Path, default=DATA / 'schedule-exceptions.json')
+    parser.add_argument('--baseline-only', action='store_true', help='Export only the frozen recovered sources and historical exceptions')
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument('--check', action='store_true', help='Compare values with the deployed JSON (default)')
     mode.add_argument('--output', type=Path, help='Write a candidate to a new file for review')
@@ -94,17 +95,27 @@ def main():
         provenance = json.loads((DATA / 'provenance.json').read_text())
         sources = [ROOT / path for path in provenance['weatherSources']]
     rows = export(sources, json.loads(args.exceptions.read_text()))
+    if not args.baseline_only and args.source is None:
+        from refresh import STATE_PATH, merge_refresh
+        state_path = ROOT / STATE_PATH
+        state = json.loads(state_path.read_text()) if state_path.exists() else None
+        rows = merge_refresh(rows, state, json.loads((ROOT / 'data/game-schedule.json').read_text()),
+                             json.loads(args.exceptions.read_text()))
     if args.output:
-        if args.output.resolve() == SITE.resolve():
+        from refresh import SITE_PATHS
+        if args.output.resolve() in {(ROOT / path).resolve() for path in SITE_PATHS}:
             parser.error('Write a separate candidate, review its diff, then promote it explicitly.')
         with args.output.open('x') as handle:
             handle.write(json.dumps(rows, separators=(',', ':')) + '\n')
         print(f'Wrote {len(rows):,} games to {args.output}')
     else:
-        current = json.loads(SITE.read_text())
-        if rows != current:
-            raise SystemExit('Archive differs from the site; review the source and schedule exceptions.')
-        print(f'Reproduced all {len(rows):,} site rows from the recovered CSV and explicit exceptions.')
+        if args.baseline_only:
+            raise SystemExit('--baseline-only requires --output; the deployed archive includes incremental updates.')
+        from refresh import SITE_PATHS
+        for path in SITE_PATHS:
+            if rows != json.loads((ROOT / path).read_text()):
+                raise SystemExit(f'Archive differs from {path}; review the sources and schedule exceptions.')
+        print(f'Reproduced all {len(rows):,} site rows from recovered sources, explicit exceptions and incremental weather.')
 
 
 if __name__ == '__main__':

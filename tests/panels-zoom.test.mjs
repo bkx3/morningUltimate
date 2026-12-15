@@ -1,10 +1,10 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
+import archive from "./helpers/archive-baseline.mjs";
 
 const source = await readFile(new URL("../test/chart-lab/panels.html",import.meta.url),"utf8");
 const script = source.match(/<script type="module">([\s\S]*?)<\/script>/)[1];
-const archive = JSON.parse(await readFile(new URL("../test/almanac/games.json",import.meta.url),"utf8"));
 const day = 86_400_000;
 
 async function openPanel() {

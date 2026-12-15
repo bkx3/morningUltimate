@@ -39,6 +39,21 @@ archived first pulls. It links the comparison to the relevant MU Almanac game.
 The [weather refresh guide](docs/DEVELOPMENT.md#refreshing-the-weather-line)
 covers sources, thresholds, expiry and publishing.
 
+## Almanac updates after games
+
+The Almanac is refreshed after completed games, with a daily morning check after
+the regular 7–8 a.m. Pacific window. Daily checks also catch announced extra games,
+retry delayed data and replace provisional ECMWF IFS weather with ERA5 when it
+arrives. New games appear in the explorer when data is available;
+provisional weather stays out of weather record rankings.
+
+`python3 scripts/archive/refresh.py --output-dir /tmp/mu-almanac-candidate`
+prepares a separate candidate. Use a new directory for each run, review the
+report, and apply it with `python3 scripts/archive/refresh.py --apply /tmp/mu-almanac-candidate`.
+The [postgame refresh guide](docs/DEVELOPMENT.md#refreshing-the-almanac-after-games)
+documents validation and publication. Original historical source snapshots remain
+unchanged and the complete current archive can still be reproduced offline.
+
 ## Temporary Weather-Line Message
 
 Use `weather-message.json` for a temporary message. A schedule notice such as a

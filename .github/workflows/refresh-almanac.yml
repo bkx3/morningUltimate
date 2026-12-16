@@ -1,0 +1,112 @@
+name: Refresh MU Almanac
+
+on:
+  schedule:
+    # 9:17 a.m. Pacific in winter, 10:17 a.m. in summer.
+    - cron: '17 17 * * *'
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/refresh-almanac.yml'
+
+permissions:
+  contents: write
+  pages: write
+
+concurrency:
+  group: almanac-refresh
+  cancel-in-progress: false
+
+jobs:
+  refresh:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Fetch and validate completed games
+        shell: bash
+        run: |
+          set -euo pipefail
+          for attempt in 1 2 3; do
+            candidate="$(mktemp -d)/candidate"
+            if python3 scripts/archive/refresh.py --output-dir "$candidate"; then
+              break
+            fi
+            if [[ "$attempt" == 3 ]]; then exit 1; fi
+            sleep 20
+          done
+          echo '### Almanac candidate' >> "$GITHUB_STEP_SUMMARY"
+          echo '~~~json' >> "$GITHUB_STEP_SUMMARY"
+          python3 -c 'import json,sys; print(json.dumps(json.load(open(sys.argv[1]))["summary"], indent=2))' "$candidate/manifest.json" | tee -a "$GITHUB_STEP_SUMMARY"
+          echo '~~~' >> "$GITHUB_STEP_SUMMARY"
+          python3 scripts/archive/refresh.py --apply "$candidate"
+          node scripts/check.mjs
+          node --test tests/*.test.mjs
+          python3 -m unittest discover -s tests -p 'test_archive_refresh.py'
+          python3 scripts/archive/export_site.py --check
+          git diff --check
+
+      - name: Commit only validated weather data
+        shell: bash
+        run: |
+          set -euo pipefail
+          paths=(
+            data/archive/refresh-state.json
+            almanac/games.json
+            test/almanac/games.json
+            hall-of-fame/games.json
+            test/hall-of-fame/games.json
+          )
+          if [[ -n "$(git status --porcelain -- . ":(exclude)data/archive/refresh-state.json" ":(exclude)almanac/games.json" ":(exclude)test/almanac/games.json" ":(exclude)hall-of-fame/games.json" ":(exclude)test/hall-of-fame/games.json")" ]]; then
+            echo 'Unexpected files changed; refusing publication.'
+            exit 1
+          fi
+          git fetch origin main
+          if [[ "$(git rev-parse HEAD)" != "$(git rev-parse origin/main)" ]]; then
+            echo 'Main changed during refresh; rerun against latest main.'
+            exit 1
+          fi
+          git add -- "${paths[@]}"
+          if ! git diff --cached --quiet; then
+            git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m "Refresh MU Almanac weather"
+            git push origin HEAD:main
+          fi
+
+      - name: Request Pages build if live data differs and verify publication
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          live="$(mktemp)"
+          matches_live() {
+            curl --fail --silent --show-error --max-time 25 -H 'Cache-Control: no-cache' \
+              "https://morningultimate.com/almanac/games.json?verify=$(git rev-parse HEAD)-$(date +%s)" -o "$live" &&
+              cmp -s "$live" almanac/games.json
+          }
+          if matches_live; then
+            echo 'Live Almanac matches validated archive.'
+            exit 0
+          fi
+          # GITHUB_TOKEN pushes do not automatically trigger branch-based Pages builds.
+          gh api --method POST "repos/$GH_REPO/pages/builds"
+          for attempt in {1..24}; do
+            sleep 15
+            if matches_live; then
+              echo 'Live Almanac matches validated archive.'
+              exit 0
+            fi
+          done
+          echo 'Pages did not publish the validated archive within six minutes.'
+          exit 1

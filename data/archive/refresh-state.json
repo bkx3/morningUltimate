@@ -168,31 +168,31 @@
     },
     {
       "date": "2026-12-14",
-      "model": "ecmwf_ifs",
+      "model": "era5",
       "gameStatus": "assumed_played",
       "samples": [
         {
           "time": "2026-12-14T15:00:00+00:00",
           "values": [
-            42.4,
-            1.3,
+            44.0,
+            2.5,
             0.0,
             0.0,
-            2.9
+            8.1
           ]
         },
         {
           "time": "2026-12-14T16:00:00+00:00",
           "values": [
-            43.4,
-            1.8,
+            44.7,
+            2.7,
             0.0,
-            23.0,
-            2.9
+            24.0,
+            8.1
           ]
         }
       ],
-      "receipt": "059ce8a1d98a84de37467c83184cdcd6094bd5cda08bd8a66fbe7e08ed09843f"
+      "receipt": "9401e33e8b08aa3946c2531684636144564e3ceceea748c99f76b43e52fd31ae"
     },
     {
       "date": "2026-12-16",
@@ -446,7 +446,46 @@
           "wind_gusts_10m_ecmwf_ifs": "mp/h"
         }
       }
+    },
+    "9401e33e8b08aa3946c2531684636144564e3ceceea748c99f76b43e52fd31ae": {
+      "endpoint": "https://archive-api.open-meteo.com/v1/archive",
+      "url": "https://archive-api.open-meteo.com/v1/archive?latitude=37.4229218&longitude=-122.1435578&start_date=2026-12-14&end_date=2026-12-18&hourly=temperature_2m%2Cwind_speed_10m%2Cprecipitation%2Cshortwave_radiation%2Cwind_gusts_10m&models=era5%2Cecmwf_ifs&temperature_unit=fahrenheit&wind_speed_unit=mph&timezone=UTC",
+      "parameters": {
+        "latitude": 37.4229218,
+        "longitude": -122.1435578,
+        "start_date": "2026-12-14",
+        "end_date": "2026-12-18",
+        "hourly": "temperature_2m,wind_speed_10m,precipitation,shortwave_radiation,wind_gusts_10m",
+        "models": "era5,ecmwf_ifs",
+        "temperature_unit": "fahrenheit",
+        "wind_speed_unit": "mph",
+        "timezone": "UTC"
+      },
+      "retrievedAt": "2026-12-20T20:34:36.749779+00:00",
+      "sha256": "9401e33e8b08aa3946c2531684636144564e3ceceea748c99f76b43e52fd31ae",
+      "sourceMetadata": {
+        "latitude": 37.5,
+        "longitude": -122.25,
+        "generationtime_ms": 0.9856224060058594,
+        "utc_offset_seconds": 0,
+        "timezone": "GMT",
+        "timezone_abbreviation": "GMT",
+        "elevation": 11.0,
+        "hourly_units": {
+          "time": "iso8601",
+          "temperature_2m_era5": "\u00b0F",
+          "wind_speed_10m_era5": "mp/h",
+          "precipitation_era5": "mm",
+          "shortwave_radiation_era5": "W/m\u00b2",
+          "wind_gusts_10m_era5": "mp/h",
+          "temperature_2m_ecmwf_ifs": "\u00b0F",
+          "wind_speed_10m_ecmwf_ifs": "mp/h",
+          "precipitation_ecmwf_ifs": "mm",
+          "shortwave_radiation_ecmwf_ifs": "W/m\u00b2",
+          "wind_gusts_10m_ecmwf_ifs": "mp/h"
+        }
+      }
     }
   },
-  "updatedAt": "2026-12-18T21:08:52.767796+00:00"
+  "updatedAt": "2026-12-20T20:34:36.749779+00:00"
 }

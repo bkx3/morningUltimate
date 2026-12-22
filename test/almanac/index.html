@@ -29,7 +29,7 @@ h2{font-size:clamp(1.55rem,4vw,2.4rem);letter-spacing:-.035em;line-height:1.1}
 .panel{background:var(--sheet);border:1px solid var(--edge);border-radius:.55rem;padding:clamp(.75rem,2vw,1.25rem)}
 .filters{display:flex;flex-wrap:wrap;align-items:end;gap:.65rem .85rem}
 .filter{display:grid;grid-template-rows:auto 44px;gap:.24rem;min-width:0;flex:0 1 10rem}
-.filter:first-child{flex-basis:22rem}.filter:last-child{flex-basis:17rem}
+.filter:has(#metric){flex-basis:22rem}.filter:last-child{flex-basis:17rem}
 .filter label{font-size:.82rem;color:var(--dim)}
 .picker{display:flex;align-items:center;gap:.2rem;min-width:0;height:44px}
 .picker select{min-width:0;width:100%;flex:1 1 0;height:44px;box-sizing:border-box}
@@ -54,6 +54,14 @@ select,.control{min-height:44px;background:var(--bg);border:1px solid var(--edge
 .metric-key,.layer-key{display:inline-flex;align-items:center;gap:.4em}
 .metric-key::before{content:"";width:.65em;height:.65em;border-radius:50%;background:var(--dot)}
 .metric-key.daylight::before{background:var(--sunrise)}
+:root{--game-light:#f8df98;--game-dark:#33465f;--game-sunrise:#91621b}
+@media(prefers-color-scheme:dark){:root{--game-light:#b9954e;--game-dark:#25344c;--game-sunrise:#ffe3a3}}
+.daylight-key{display:inline-flex;align-items:center;gap:.4em}.daylight-key::before{content:"";width:1em;height:.8em;border-radius:2px;background:var(--game-light)}
+.daylight-key.before::before{background:var(--game-dark)}
+#daylightKeys{display:flex;flex-wrap:wrap;gap:.3rem 1rem}#daylightKeys[hidden],#daylightHelp[hidden]{display:none}
+select:disabled{opacity:.55}
+.metric-key.sunrise-line::before{width:1.2em;height:2px;border-radius:0;background:var(--game-sunrise)}
+.game-detail.daylight-detail{grid-template-columns:1fr}.daylight-detail #pickedValue{font-size:.95rem}
 .layer-key{min-height:36px;cursor:pointer}.layer-key input{margin:0;width:1em;height:1em;accent-color:var(--layer)}
 .layer-key:has(input:checked){color:var(--in)}
 #layerKeys{display:flex;flex-wrap:wrap;gap:0 .9rem}#layerKeys[hidden]{display:none}
@@ -101,12 +109,14 @@ details p{margin-top:.55rem;max-width:85ch}
 <h2 id="explore-title">Explore the games</h2>
 <div class="panel">
 <div class="filters" aria-label="Chart filters">
+<div class="filter"><label for="view">View</label><div class="picker"><select id="view"><option value="weather">Weather</option><option value="gameDaylight">Game daylight</option></select></div></div>
 <div class="filter"><label for="metric">Metric</label><div class="picker"><select id="metric"></select><button class="clear-filter" type="button" data-clear="metric" aria-label="Reset metric" hidden><span aria-hidden="true">×</span></button></div></div>
 <div class="filter"><label for="year">Year</label><div class="picker"><select id="year"><option value="past-year" selected>Past year</option><option value="">All years</option></select><button class="clear-filter" type="button" data-clear="year" aria-label="Reset to past year" hidden><span aria-hidden="true">×</span></button></div></div>
 <div class="filter"><label for="day">Day</label><div class="picker"><select id="day"><option value="">All days</option><option value="1">Monday</option><option value="3">Wednesday</option><option value="4">Thursday (extras)</option><option value="5">Friday</option></select><button class="clear-filter" type="button" data-clear="day" aria-label="Clear day filter" hidden><span aria-hidden="true">×</span></button></div></div>
 </div>
 <p id="chartTitle" class="chart-title"></p>
 <p id="coverage" class="status"></p>
+<p id="daylightHelp" class="helper" hidden>Read each date bottom to top: 7 a.m. first pull to 8 a.m. finish. Yellow is after sunrise. Pacific time includes clock changes. Before sunrise can include twilight; clouds and field lights aren’t measured.</p>
 <div class="zoom-tools" aria-label="Chart zoom">
 <button id="zoomIn" type="button" aria-label="Zoom in on chart">+</button>
 <button id="zoomOut" type="button" aria-label="Zoom out on chart" disabled>−</button>
@@ -115,6 +125,7 @@ details p{margin-top:.55rem;max-width:85ch}
 </div>
 <div id="chartKey" class="chart-key" hidden>
   <span id="metricKey" class="metric-key">Left axis · First-pull temperature (°F)</span>
+  <div id="daylightKeys" hidden><span class="daylight-key">After sunrise</span><span class="daylight-key before">Before sunrise</span></div>
   <div id="layerKeys" role="group" aria-label="Weather layers">
     <label class="layer-key" style="--layer:var(--sunrise)"><input type="checkbox" id="sunriseKey"> <span id="sunriseLabel">Sunrise (Pacific)</span></label>
     <label class="layer-key" style="--layer:var(--wind)"><input type="checkbox" id="windKey"> Wind (mph)</label>
@@ -143,6 +154,6 @@ details p{margin-top:.55rem;max-width:85ch}
 </details>
 <noscript><p>Turn on JavaScript to browse the archive.</p></noscript>
 </main>
-<script src="./hall.js?v=archive-refresh" defer></script>
+<script src="./hall.js?v=game-daylight-1" defer></script>
 </body></html>
 

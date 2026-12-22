@@ -465,3 +465,58 @@ test("extra game labels preserve known evidence without inferring Thanksgiving o
     assert(buttons.find(button=>button.dataset.date===date).textContent.startsWith(day+", "));
   }
 });
+
+test("game daylight clamps the game hour and keeps rounded parts totaling sixty",()=>{
+  const h=harness();
+  for(const [sunrise,after,before] of [["05:30:00",60,0],["07:00:00",60,0],["07:20:00",40,20],["08:00:00",0,60],["08:30:00",0,60]]){
+    h.run(`globalThis.sample={v:Array(11).fill(null)};sample.v[10]=${JSON.stringify(sunrise)};`);
+    assert.equal(h.run("gameLight(sample).after"),after);
+    assert.equal(h.run("gameLight(sample).before"),before);
+    assert.equal(h.run("lightSummary(sample)"),`${after} min after sunrise · ${before} min before sunrise`);
+  }
+  h.run('sample.v[10]="07:20:31"');
+  assert.equal(h.run("lightSummary(sample)"),"39 min after sunrise · 21 min before sunrise");
+  h.run('sample.v[10]=null');assert.equal(h.run("gameLight(sample)"),null);
+});
+
+test("daylight view preserves date, year, zoom and weather choice, with a game-time axis",()=>{
+  const h=harness();
+  h.run('ui.metric.value="firstPull";ui.year.value="2026";filter("2026-12-02");zoomBy(.5,1);');h.flush();
+  const before=h.domain();
+  h.run('ui.view.value="gameDaylight";filter(selected.iso);');
+  assert.equal(h.run('selected.iso'),"2026-12-02");assert.deepEqual(h.domain(),before);
+  assert.equal(h.run('ui.metric.disabled'),true);
+  assert.equal(h.run('ui.layerKeys.hidden'),true);
+  assert.equal(h.run('ui.daylightKeys.hidden'),false);
+  assert.match(h.run('ui.pickedValue.textContent'),/min after sunrise · \d+ min before sunrise/);
+  h.run('showGameTip(pointForGame.get(selected))');
+  assert.match(h.run('ui.hoverValue.textContent'),/Sunrise/);
+  assert.doesNotMatch(h.run('ui.hoverValue.textContent'),/°F/);
+  assert(h.run('points.every(p=>p.y>=chartGeometry.y0&&p.y<=chartGeometry.y1)'));
+  h.run('ui.view.value="weather";filter(selected.iso);');
+  assert.equal(h.run('ui.metric.value'),"firstPull");assert.equal(h.run('ui.metric.disabled'),false);
+  assert.deepEqual(h.domain(),before);assert.equal(h.run('selected.iso'),"2026-12-02");
+});
+
+test("daylight bands leave missing data and long archive gaps blank and step on the DST date",()=>{
+  const h=harness();
+  h.run(`globalThis.samples=[['2026-03-06','06:30:00'],['2026-03-09','07:25:00'],['2026-03-11',null],['2026-03-13','07:20:00'],['2026-04-01','06:55:00']].map(([date,sunrise])=>{const v=Array(11).fill(null);v[0]=date;v[10]=sunrise;return readGame(v)});
+  globalThis.segments=daylightSegments(samples,Date.UTC(2026,2,1),Date.UTC(2026,4,1));`);
+  assert.equal(h.run('segments.length'),3);
+  assert.equal(h.run('segments[0][1].t'),Date.UTC(2026,2,8));
+  assert.equal(h.run('segments[0][2].t'),Date.UTC(2026,2,8));
+  assert.equal(h.run('segments[0][1].minutes'),390);
+  assert.equal(h.run('segments[0][2].minutes'),445);
+  assert.equal(h.run('clockChangeDate(Date.UTC(2026,9,30),Date.UTC(2026,10,2))'),Date.UTC(2026,10,1));
+});
+
+test("game daylight URL can be shared and sort ranks the daylight totals",()=>{
+  const h=harness();
+  h.run('history.replaceState=(_a,_b,url)=>globalThis.savedURL=String(url);ui.view.value="gameDaylight";ui.metric.value="firstPull";ui.year.value="2026";ui.sort.value="low";filter("2026-12-02");');
+  const url=new URL(h.run('savedURL'));
+  assert.equal(url.searchParams.get('view'),'gameDaylight');
+  assert.equal(url.searchParams.get('date'),'2026-12-02');
+  assert(h.run('sorted.every((g,i)=>!i||g.v[5]>=sorted[i-1].v[5])'));
+  h.run('ui.day.value="4";ui.year.value="2000";filter();');
+  assert.equal(h.run('chron.length'),0);assert.equal(h.run('ui.detail.hidden'),true);
+});

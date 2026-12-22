@@ -17,7 +17,26 @@ const records=[
   ["daylight","Darkest game"],
 ];
 const $=id=>document.getElementById(id);
-const ui=Object.fromEntries(["records","metric","year","day","chart","chartTip","hoverDate","hoverValue","chartTitle","coverage","chartKey","metricKey","layerKeys","sunriseLabel","sunriseKey","windKey","rainKey","guide","pinMark","hoverMark","detail","pickedDate","pickedValue","pickedContext","sort","metricHead","rows","prev","next","pageStatus","zoomIn","zoomOut","zoomReset","zoomRange"].map(id=>[id,$(id)]));
+const ui=Object.fromEntries(["view","daylightKeys","daylightHelp","records","metric","year","day","chart","chartTip","hoverDate","hoverValue","chartTitle","coverage","chartKey","metricKey","layerKeys","sunriseLabel","sunriseKey","windKey","rainKey","guide","pinMark","hoverMark","detail","pickedDate","pickedValue","pickedContext","sort","metricHead","rows","prev","next","pageStatus","zoomIn","zoomOut","zoomReset","zoomRange"].map(id=>[id,$(id)]));
+function gameDaylightView(){return ui.view.value==="gameDaylight";}
+function currentMetric(){return gameDaylightView()?metrics.daylight:metrics[ui.metric.value];}
+function sunriseMinutes(row){
+  if(!row.v[10])return null;
+  const [h,m,s=0]=row.v[10].split(":").map(Number);
+  return h*60+m+s/60;
+}
+function gameLight(row){
+  const sunrise=sunriseMinutes(row);
+  if(sunrise==null)return null;
+  const after=clamp(480-sunrise,0,60);
+  return {sunrise,after,before:60-after};
+}
+function lightSummary(row){
+  const light=gameLight(row);
+  if(!light)return "Sunrise unavailable";
+  const after=Math.round(light.after);
+  return after+" min after sunrise · "+(60-after)+" min before sunrise";
+}
 const PAST_YEAR="past-year";
 const defaults={metric:"firstPull",year:PAST_YEAR,day:""};
 const clearButtons=[...document.querySelectorAll(".clear-filter")];
@@ -159,22 +178,23 @@ function buildRecords(){
     const row=recordFor(key), btn=document.createElement("button");btn.type="button";btn.className="record";btn.dataset.metric=key;
     const n=label(name);n.className="name";const value=document.createElement("strong");value.textContent=fmt(row.v[metrics[key].index],metrics[key]);
     const d=label(formatShort.format(row.t));d.className="date";btn.append(n,value,d);
-    btn.addEventListener("click",()=>{ui.metric.value=key;ui.year.value="";ui.day.value="";ui.sort.value=metrics[key].sort;filter(row.iso);$("explore").scrollIntoView({block:"start",behavior:"auto"});ui.metric.focus({preventScroll:true});});
+    btn.addEventListener("click",()=>{ui.view.value="weather";ui.metric.value=key;ui.year.value="";ui.day.value="";ui.sort.value=metrics[key].sort;filter(row.iso);$("explore").scrollIntoView({block:"start",behavior:"auto"});ui.metric.focus({preventScroll:true});});
     ui.records.append(btn);
   }
 }
 function writeURL(){
   const u=new URL(location.href);
-  for(const [k,v] of Object.entries({metric:ui.metric.value,year:ui.year.value||"all",day:ui.day.value,date:selected?.iso,sort:ui.sort.value})){
+  for(const [k,v] of Object.entries({view:gameDaylightView()?"gameDaylight":null,metric:ui.metric.value,year:ui.year.value||"all",day:ui.day.value,date:selected?.iso,sort:ui.sort.value})){
     if(v)u.searchParams.set(k,v); else u.searchParams.delete(k);
   }
   history.replaceState(null,"",u);
 }
 function paintDetail(){
-  const row=selected,m=metrics[ui.metric.value];ui.detail.hidden=!row;
+  const row=selected,m=currentMetric();ui.detail.hidden=!row;
   if(!row)return;
+  ui.detail.classList.toggle("daylight-detail",gameDaylightView());
   ui.pickedDate.textContent=formatFull.format(row.t);
-  ui.pickedValue.textContent=formatGameValue(row.v[m.index],m);
+  ui.pickedValue.textContent=gameDaylightView()?lightSummary(row):formatGameValue(row.v[m.index],m);
   const a=row.v, parts=[];
   if(a[8]!=null&&a[9]!=null)parts.push("7 a.m. "+fmt(a[8],metrics.cold)+", 8 a.m. "+fmt(a[9],metrics.heat));
   if(a[5]!=null)parts.push(formatGameValue(a[5],metrics.daylight)+" of daylight");
@@ -182,7 +202,7 @@ function paintDetail(){
   if(extraGameEvidence[row.iso])parts.push(extraGameEvidence[row.iso]);
   else if(![1,3,5].includes(row.day))parts.push("Extra game · announced at 7 a.m.");
   if(a[11])parts.push("Provisional weather · ECMWF IFS");
-  if(ui.metric.value==="firstPull")parts.push(...weatherReadings(row));
+  if(!gameDaylightView()&&ui.metric.value==="firstPull")parts.push(...weatherReadings(row));
   ui.pickedContext.textContent=parts.join(" · ");
 }
 function updateSelected(row,{sync=true,locate=false}={}){
@@ -199,11 +219,11 @@ function filter(preferred,{keepView=false}={}){
     if(activeYear!==ui.year.value)view=null;
   }
   activeYear=ui.year.value;
-  const k=ui.metric.value,m=metrics[k];
-  for(const b of clearButtons)b.hidden=ui[b.dataset.clear].value===defaults[b.dataset.clear];
+  const k=ui.metric.value,m=currentMetric(),gameLightView=gameDaylightView();
+  for(const b of clearButtons)b.hidden=(gameLightView&&b.dataset.clear==="metric")||ui[b.dataset.clear].value===defaults[b.dataset.clear];
   const [from,to]=fullDomain();
   shown=games.filter(g=>g.t>=from&&g.t<=to&&(!ui.day.value||g.day===Number(ui.day.value)));
-  chron=shown.filter(g=>g.v[m.index]!=null);
+  chron=shown.filter(g=>gameLightView?sunriseMinutes(g)!=null:g.v[m.index]!=null);
   sorted=[...chron].sort((a,b)=>{
     const s=ui.sort.value;
     if(s==="high"||s==="low"){const d=a.v[m.index]-b.v[m.index];return (s==="high"?-d:d)||b.t-a.t;}
@@ -213,22 +233,26 @@ function filter(preferred,{keepView=false}={}){
   const keep=chron.find(g=>g.iso===preferred);
   selected=keep??sorted[0]??null;selectedIndex=chron.findIndex(g=>g.iso===selected?.iso);
   const i=sorted.findIndex(g=>g.iso===selected?.iso);if(i>=0)page=Math.floor(i/pageSize);
-  ui.chartTitle.textContent=m.label+" by date";
-  ui.metricHead.textContent=m.label;
-  ui.metricKey.textContent="Left axis · "+m.label+" ("+m.unit.trim()+")";
-  ui.metricKey.classList.toggle("daylight", k==="daylight");
-  ui.coverage.textContent=chron.length.toLocaleString()+" of "+shown.length.toLocaleString()+" archive mornings shown · "+m.description;
-  for(const btn of ui.records.querySelectorAll(".record"))btn.setAttribute("aria-pressed",String(k===btn.dataset.metric&&!ui.year.value&&!ui.day.value));
+  ui.metric.disabled=gameLightView;
+  ui.daylightHelp.hidden=!gameLightView;
+  ui.chart.setAttribute("aria-label",gameLightView?"Game daylight by date, 7 to 8 a.m. Pacific; sunrise separates before and after sunrise":"Archive weather scatter plot");
+  ui.chartTitle.textContent=gameLightView?"Daylight during play · 7–8 a.m.":m.label+" by date";
+  ui.metricHead.textContent=gameLightView?"Game daylight":m.label;
+  ui.metricKey.textContent=gameLightView?"Sunrise · Pacific time":"Left axis · "+m.label+" ("+m.unit.trim()+")";
+  ui.metricKey.classList.toggle("daylight", k==="daylight"||gameLightView);
+  ui.metricKey.classList.toggle("sunrise-line",gameLightView);
+  ui.coverage.textContent=chron.length.toLocaleString()+" of "+shown.length.toLocaleString()+" archive mornings shown · "+(gameLightView?"Sunrise within the game hour":m.description);
+  for(const btn of ui.records.querySelectorAll(".record"))btn.setAttribute("aria-pressed",String(!gameLightView&&k===btn.dataset.metric&&!ui.year.value&&!ui.day.value));
   paintDetail();paintTable();draw();writeURL();
 }
 function paintTable(){
-  const rows=sorted.slice(page*pageSize,page*pageSize+pageSize),m=metrics[ui.metric.value], frag=document.createDocumentFragment();
+  const rows=sorted.slice(page*pageSize,page*pageSize+pageSize),m=currentMetric(), frag=document.createDocumentFragment();
   for(const row of rows){
     const tr=document.createElement("tr");if(row.iso===selected?.iso)tr.setAttribute("aria-current","true");
     const a=document.createElement("td"),b=document.createElement("td"),btn=document.createElement("button");btn.type="button";btn.className="date-button";
     btn.textContent=dayNames[row.day]+", "+formatShort.format(row.t);btn.dataset.date=row.iso;
     btn.addEventListener("click",()=>{updateSelected(row);ui.rows.querySelector('[data-date="'+row.iso+'"]')?.focus({preventScroll:true});});
-    a.append(btn);b.textContent=fmt(row.v[m.index],m);tr.append(a,b);frag.append(tr);
+    a.append(btn);b.textContent=gameDaylightView()?lightSummary(row):fmt(row.v[m.index],m);tr.append(a,b);frag.append(tr);
   }
   if(!rows.length){const tr=document.createElement("tr"),td=document.createElement("td");td.colSpan=2;td.textContent="No games match these filters.";tr.append(td);frag.append(tr);}
   ui.rows.replaceChildren(frag);
@@ -277,6 +301,49 @@ function drawSunriseBand(t0,t1,px,x0,x1,y0,y1,col){
   }
 }
 
+// Connect neighboring archive mornings only. Leave long archive gaps blank,
+// and show clock changes as steps rather than fictitious gradual sunrises.
+const pacificOffset=new Intl.DateTimeFormat("en-US",{timeZone:"America/Los_Angeles",timeZoneName:"shortOffset"});
+function clockChangeDate(from,to){
+  const offset=t=>pacificOffset.formatToParts(new Date(t+12*3600000)).find(p=>p.type==="timeZoneName").value;
+  const before=offset(from);
+  for(let t=from+DAY;t<=to;t+=DAY)if(offset(t)!==before)return t;
+  return null;
+}
+function daylightSegments(rows,t0,t1){
+  const segments=[];let segment=[];
+  const finish=()=>{if(segment.length)segments.push(segment);segment=[];};
+  for(const row of rows){
+    if(row.t<t0-8*DAY||row.t>t1+8*DAY)continue;
+    const minutes=sunriseMinutes(row);
+    if(minutes==null){finish();continue;}
+    const prev=segment.at(-1);
+    if(prev&&row.t-prev.t>8*DAY)finish();
+    else if(prev&&Math.abs(minutes-prev.minutes)>30){
+      const change=clockChangeDate(prev.t,row.t);
+      if(change!=null)segment.push({t:change,minutes:prev.minutes},{t:change,minutes});
+    }
+    segment.push({t:row.t,minutes});
+  }
+  finish();return segments;
+}
+function drawGameDaylight(t0,t1,px,py,x0,x1,y0,y1,col){
+  ctx.save();ctx.beginPath();ctx.rect(x0,y0,x1-x0,y1-y0);ctx.clip();
+  for(const segment of daylightSegments(shown,t0,t1)){
+    const first=segment[0],last=segment.at(-1);
+    const boundary=[{t:first.t-DAY/2,minutes:first.minutes},...segment,{t:last.t+DAY/2,minutes:last.minutes}];
+    const left=px(boundary[0].t),right=px(boundary.at(-1).t);
+    ctx.fillStyle=col("--game-dark");ctx.fillRect(left,y0,right-left,y1-y0);
+    ctx.fillStyle=col("--game-light");ctx.beginPath();ctx.moveTo(left,y0);ctx.lineTo(right,y0);
+    for(const p of [...boundary].reverse())ctx.lineTo(px(p.t),py(p.minutes));
+    ctx.closePath();ctx.fill();
+    // Actual sunrise may fall outside the game hour; don't draw a false 7 a.m. line.
+    ctx.strokeStyle=col("--game-sunrise");ctx.lineWidth=2;ctx.beginPath();
+    boundary.forEach((p,i)=>{if(i)ctx.lineTo(px(p.t),py(p.minutes));else ctx.moveTo(px(p.t),py(p.minutes));});ctx.stroke();
+  }
+  ctx.restore();
+}
+
 function weatherReadings(row,all=false){
   const parts=[];
   if(all||ui.windKey.checked)parts.push("Wind "+fmt(row.v[metrics.wind.index],metrics.wind));
@@ -318,12 +385,14 @@ function drawWeatherStrip(key,top,x0,x1,px,col){
 function draw(){
   if(!ctx||!ready)return;
   const [t0,t1]=visibleDomain();
-  const firstPull=ui.metric.value==="firstPull", detailed=t1-t0<=5*365.25*DAY;
+  const gameLightView=gameDaylightView();
+  const firstPull=!gameLightView&&ui.metric.value==="firstPull", detailed=t1-t0<=5*365.25*DAY;
   const sunriseOn=firstPull&&(sunrisePreference??detailed);
   ui.sunriseKey.checked=sunriseOn;
   ui.sunriseLabel.textContent=sunriseOn&&detailed?"Sunrise (right axis · Pacific)":"Sunrise (Pacific)";
   ui.chartKey.hidden=!chron.length;
   ui.layerKeys.hidden=!firstPull;
+  ui.daylightKeys.hidden=!gameLightView;
   const strips=[];
   if(firstPull&&chron.length){
     if(sunriseOn&&!detailed)strips.push("sunrise");
@@ -341,16 +410,16 @@ function draw(){
   zoomControls(t0,t1);
   if(!chron.length){visibleChron=[];paintGuide();ctx.fillStyle=col("--dim");ctx.font="14px system-ui";ctx.fillText("No data for these filters.",14,30);return;}
   const showSunrise=sunriseOn&&detailed;
-  const m=metrics[ui.metric.value], x0=54,x1=w-(firstPull?45:13),y0=16,y1=h-extraHeight-29;
+  const m=currentMetric(), x0=gameLightView?64:54,x1=w-(firstPull?45:13),y0=16,y1=h-extraHeight-29;
   visibleChron=chron.filter(g=>g.t>=t0&&g.t<=t1);
   // Keep the vertical scale steady while moving through dates. Re-scaling it on
   // every horizontal movement makes points appear to jump under the cursor.
   const vals=chron.map(g=>g.v[m.index]), a=Math.min(...vals), z=Math.max(...vals);
   const raw=Math.max(m===metrics.rain ? 0.01 : 1,(z-a)/4);
   const daylightOnly = ui.metric.value === "daylight";
-  const step = daylightOnly ? 15 : ([.01,.02,.05,.1,.2,.5,1,2,5,10,15,20,25,50,100].find(i=>i>=raw) ?? Math.ceil(raw/100)*100);
-  const lo = daylightOnly ? 0 : Math.floor(a/step)*step;
-  const hi = daylightOnly ? 60 : Math.max(lo+step,Math.ceil(z/step)*step);
+  const step = gameLightView ? 15 : daylightOnly ? 15 : ([.01,.02,.05,.1,.2,.5,1,2,5,10,15,20,25,50,100].find(i=>i>=raw) ?? Math.ceil(raw/100)*100);
+  const lo = gameLightView ? 420 : daylightOnly ? 0 : Math.floor(a/step)*step;
+  const hi = gameLightView ? 480 : daylightOnly ? 60 : Math.max(lo+step,Math.ceil(z/step)*step);
   const px=t=>x0+(t-t0)/(t1-t0)*(x1-x0), py=v=>y1-(v-lo)/(hi-lo)*(y1-y0);
   const radius=visibleChron.length>1000?1.7:visibleChron.length>270?2.25:3;
   chartGeometry={x0,x1,y0,y1,bottom:h-29,w,h,radius};
@@ -361,17 +430,18 @@ function draw(){
     if(r-l>86){ctx.fillStyle=col("--accent");ctx.textAlign="center";ctx.fillText("COVID pause",(l+r)/2,y0+12);}
     ctx.fillStyle=col("--dim");
   }
-  for(let v=lo;v<=hi;v+=step){const y=py(v);ctx.beginPath();ctx.moveTo(x0,y);ctx.lineTo(x1,y);ctx.stroke();ctx.textAlign="right";ctx.fillText(v.toLocaleString("en-US"),x0-8,y);}
+  if(gameLightView)drawGameDaylight(t0,t1,px,py,x0,x1,y0,y1,col);
+  for(let v=lo;v<=hi;v+=step){const y=py(v);ctx.beginPath();ctx.moveTo(x0,y);ctx.lineTo(x1,y);ctx.stroke();ctx.textAlign="right";ctx.fillText(gameLightView?Math.floor(v/60)+":"+String(v%60).padStart(2,"0"):v.toLocaleString("en-US"),x0-8,y);}
   if(showSunrise)drawSunriseBand(t0,t1,px,x0,x1,y0,y1,col);
   strips.forEach((key,i)=>drawWeatherStrip(key,y1+4+i*stripHeight,x0,x1,px,col));
   ctx.fillStyle=col("--dim");
   for(const [t,label] of ticks(t0,t1,w)){const x=px(t);ctx.textAlign=x>x1-20?"right":x<x0+20?"left":"center";ctx.fillText(label,x,h-14);}
   ctx.fillStyle=col(daylightOnly ? "--sunrise" : "--dot");ctx.globalAlpha=visibleChron.length>1000?.39:.59;ctx.beginPath();
   for(const g of visibleChron){
-    const x=px(g.t),y=py(g.v[m.index]);
+    const x=px(g.t),y=py(gameLightView?clamp(sunriseMinutes(g),420,480):g.v[m.index]);
     const point={x,y,g};
     points.push(point);pointForGame.set(g,point);
-    ctx.moveTo(x+radius,y);ctx.arc(x,y,radius,0,Math.PI*2);
+    if(!gameLightView){ctx.moveTo(x+radius,y);ctx.arc(x,y,radius,0,Math.PI*2);}
   }
   ctx.fill();ctx.globalAlpha=1;
   paintGuide();
@@ -446,11 +516,15 @@ function openSelectedTip(){
   showGameTip(point);
 }
 function showGameTip(point){
-  const row=point.g,m=metrics[ui.metric.value];
+  const row=point.g,m=currentMetric();
   const groups=[];
+  if(gameDaylightView()){
+    groups.push(lightSummary(row));
+    if(row.v[10])groups.push("Sunrise "+row.v[10].slice(0,5).replace(/^0/,"")+" a.m.");
+  }
   const inSummary=pinnedTipOpen&&[metrics.daylight,metrics.wind,metrics.gust,metrics.rain].includes(m);
-  if(m!==metrics.firstPull&&!inSummary)groups.push(m.label+" · "+formatGameValue(row.v[m.index],m));
-  if(m===metrics.firstPull||pinnedTipOpen){
+  if(!gameDaylightView()&&m!==metrics.firstPull&&!inSummary)groups.push(m.label+" · "+formatGameValue(row.v[m.index],m));
+  if(!gameDaylightView()&&(m===metrics.firstPull||pinnedTipOpen)){
     const temps=["7 a.m. "+fmt(row.v[8],metrics.firstPull)];
     if(row.v[9]!=null)temps.push("8 a.m. "+fmt(row.v[9],metrics.firstPull));
     groups.push(temps.join(" · "));
@@ -622,6 +696,7 @@ async function start(){
   for(const year of [...new Set(games.map(g=>g.iso.slice(0,4)))].reverse())appendOption(ui.year,year,year);
   const q=new URLSearchParams(location.search), key=q.get("metric");
   ui.metric.value=Object.hasOwn(metrics,key)?key:defaults.metric;
+  ui.view.value=q.get("view")==="gameDaylight"?"gameDaylight":"weather";
   const year = q.get("year");
   const years = Array.from(ui.year.options, option=>option.value);
   if(year==="all"){
@@ -638,7 +713,7 @@ async function start(){
   if(["recent","old","high","low"].includes(q.get("sort")))ui.sort.value=q.get("sort");
   else ui.sort.value=metrics[ui.metric.value].sort;
   buildRecords();ready=true;
-  for(const field of [ui.metric,ui.year,ui.day,ui.sort])field.addEventListener("change",()=>filter(field===ui.sort?null:selected?.iso));
+  for(const field of [ui.view,ui.metric,ui.year,ui.day,ui.sort])field.addEventListener("change",()=>filter(field===ui.sort?null:selected?.iso));
   for(const b of clearButtons)b.addEventListener("click",()=>{
     const k=b.dataset.clear;ui[k].value=defaults[k];ui[k].focus({preventScroll:true});filter(selected?.iso);
   });

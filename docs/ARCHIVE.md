@@ -90,7 +90,7 @@ daylight only. Airport observations for those rows are missing.
 Daylight uses the [standard sunrise convention](https://gmd-prod.cmdl.noaa.gov/grad/solcalc/calcdetails.html)
 at Mayfield. Count only minutes after sunrise inside 7–8 a.m.: sunrise at 7:20
 means 40 minutes; before 7 means 60. This does not measure sunny weather or account
-for clouds, hills or field lights. Modeled solar radiation is a separate metric.
+for clouds or hills. There are no field lights for this game. Modeled solar radiation is a separate metric.
 
 For future homepage callouts, compare full-hour status with the neighboring eligible
 games after schedule exceptions. Show only each uninterrupted stretch's first and

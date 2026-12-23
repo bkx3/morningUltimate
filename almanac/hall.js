@@ -164,15 +164,27 @@ function ticks(t0,t1,w){
 const unitButtons=[...document.querySelectorAll('[data-temperature-unit]')];
 let temperatureUnit="F";
 try{if(localStorage.getItem("mu-temperature-unit")==="C")temperatureUnit="C";}catch{}
-function displayUnit(m){return m.unit==="°F"?"°"+temperatureUnit:m.unit;}
-function displayValue(v,m){return v!=null&&m.unit==="°F"&&temperatureUnit==="C"?(v-32)*5/9:v;}
+function displayUnit(m){
+  if(m.unit==="°F")return "°"+temperatureUnit;
+  if(m.unit===" mph"&&temperatureUnit==="C")return " km/h";
+  return m.unit;
+}
+function displayValue(v,m){
+  if(v==null||temperatureUnit!=="C")return v;
+  if(m.unit==="°F")return (v-32)*5/9;
+  if(m.unit===" mph")return v*1.609344;
+  return v;
+}
 function fmt(v,m){
   if(v==null)return "Not available";
   let value=displayValue(v,m);
   if(m.unit==="°F"&&Math.abs(value)<.5)value=0;
   return value.toLocaleString("en-US",{maximumFractionDigits:m.digits})+displayUnit(m);
 }
-function paintTemperatureUnits(){for(const btn of unitButtons)btn.setAttribute("aria-pressed",String(btn.dataset.temperatureUnit===temperatureUnit));}
+function paintTemperatureUnits(){
+  for(const btn of unitButtons)btn.setAttribute("aria-pressed",String(btn.dataset.temperatureUnit===temperatureUnit));
+  const windLabel=$("windLabel");if(windLabel)windLabel.textContent="Wind ("+displayUnit(metrics.wind).trim()+")";
+}
 function paintMetricKey(){
   const m=currentMetric();
   ui.metricKey.textContent=gameDaylightView()?"Sunrise · Pacific time":"Left axis · "+m.label+" ("+displayUnit(m).trim()+")";
@@ -385,12 +397,12 @@ function weatherReadings(row,all=false){
 function drawWeatherStrip(key,top,x0,x1,px,col){
   const layer=weatherStrips[key], sunrise=key==="sunrise";
   const index=sunrise?10:metrics[key].index;
-  const step=key==="wind"?5:.05;
-  const upper=sunrise?480:Math.max(step,Math.ceil(Math.max(...chron.map(g=>g.v[index]??0))/step)*step);
+  const step=key==="wind"?(temperatureUnit==="C"?10:5):.05;
+  const upper=sunrise?480:Math.max(step,Math.ceil(Math.max(...chron.map(g=>displayValue(g.v[index],metrics[key])??0))/step)*step);
   const lower=sunrise?330:0;
   const highY=top+20, lowY=top+stripHeight-5;
   const y=value=>sunrise?highY+(value-lower)/(upper-lower)*(lowY-highY):lowY-value/upper*(lowY-highY);
-  ctx.fillStyle=col(layer.color);ctx.textAlign="left";ctx.fillText(layer.title,x0,top+8);
+  ctx.fillStyle=col(layer.color);ctx.textAlign="left";ctx.fillText(key==="wind"?"Sustained wind · "+displayUnit(metrics.wind).trim():layer.title,x0,top+8);
   ctx.fillStyle=col("--dim");ctx.textAlign="right";
   ctx.fillText(sunrise?"5:30":upper.toLocaleString("en-US"),x0-8,highY);
   ctx.fillText(sunrise?"8:00":"0",x0-8,lowY);
@@ -405,7 +417,7 @@ function drawWeatherStrip(key,top,x0,x1,px,col){
     if(key==="rain"){
       if(reading>0){ctx.moveTo(x,lowY);ctx.lineTo(x,y(reading));}
     }else{
-      const value=sunrise?Number(reading.slice(0,2))*60+Number(reading.slice(3,5))+Number(reading.slice(6))/60:reading;
+      const value=sunrise?Number(reading.slice(0,2))*60+Number(reading.slice(3,5))+Number(reading.slice(6))/60:displayValue(reading,metrics[key]);
       const cy=y(value);ctx.moveTo(x+1.5,cy);ctx.arc(x,cy,1.5,0,2*Math.PI);
     }
   }

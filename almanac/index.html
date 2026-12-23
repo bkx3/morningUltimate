@@ -107,9 +107,9 @@ details p{margin-top:.55rem;max-width:85ch}
 <nav class="top" aria-label="Site navigation"><a href="/">← Morning Ultimate</a></nav>
 <header>
 <h1>MU Almanac</h1>
-<div class="temperature-units" role="group" aria-label="Temperature units">
-  <button type="button" data-temperature-unit="F" aria-label="Fahrenheit" aria-pressed="true">°F</button>
-  <button type="button" data-temperature-unit="C" aria-label="Celsius" aria-pressed="false">°C</button>
+<div class="temperature-units" role="group" aria-label="Temperature and wind speed units">
+  <button type="button" data-temperature-unit="F" aria-label="Fahrenheit and miles per hour" title="Fahrenheit and miles per hour" aria-pressed="true">°F</button>
+  <button type="button" data-temperature-unit="C" aria-label="Celsius and kilometers per hour" title="Celsius and kilometers per hour" aria-pressed="false">°C</button>
 </div>
 </header>
 <section id="records" class="records" aria-label="Archive records"></section>
@@ -136,7 +136,7 @@ details p{margin-top:.55rem;max-width:85ch}
   <div id="daylightKeys" hidden><span class="daylight-key">After sunrise</span><span class="daylight-key before">Before sunrise</span></div>
   <div id="layerKeys" role="group" aria-label="Weather layers">
     <label class="layer-key" style="--layer:var(--sunrise)"><input type="checkbox" id="sunriseKey"> <span id="sunriseLabel">Sunrise (Pacific)</span></label>
-    <label class="layer-key" style="--layer:var(--wind)"><input type="checkbox" id="windKey"> Wind (mph)</label>
+    <label class="layer-key" style="--layer:var(--wind)"><input type="checkbox" id="windKey"> <span id="windLabel">Wind (mph)</span></label>
     <label class="layer-key" style="--layer:var(--rain)"><input type="checkbox" id="rainKey"> Rain (in)</label>
   </div>
 </div>
@@ -162,6 +162,6 @@ details p{margin-top:.55rem;max-width:85ch}
 </details>
 <noscript><p>Turn on JavaScript to browse the archive.</p></noscript>
 </main>
-<script src="./hall.js?v=temperature-units-1" defer></script>
+<script src="./hall.js?v=weather-units-2" defer></script>
 </body></html>
 

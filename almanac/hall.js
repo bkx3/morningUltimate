@@ -161,7 +161,38 @@ function ticks(t0,t1,w){
   }
   return out;
 }
-function fmt(v,m){return v==null?"Not available":v.toLocaleString("en-US",{maximumFractionDigits:m.digits})+m.unit;}
+const unitButtons=[...document.querySelectorAll('[data-temperature-unit]')];
+let temperatureUnit="F";
+try{if(localStorage.getItem("mu-temperature-unit")==="C")temperatureUnit="C";}catch{}
+function displayUnit(m){return m.unit==="°F"?"°"+temperatureUnit:m.unit;}
+function displayValue(v,m){return v!=null&&m.unit==="°F"&&temperatureUnit==="C"?(v-32)*5/9:v;}
+function fmt(v,m){
+  if(v==null)return "Not available";
+  let value=displayValue(v,m);
+  if(m.unit==="°F"&&Math.abs(value)<.5)value=0;
+  return value.toLocaleString("en-US",{maximumFractionDigits:m.digits})+displayUnit(m);
+}
+function paintTemperatureUnits(){for(const btn of unitButtons)btn.setAttribute("aria-pressed",String(btn.dataset.temperatureUnit===temperatureUnit));}
+function paintMetricKey(){
+  const m=currentMetric();
+  ui.metricKey.textContent=gameDaylightView()?"Sunrise · Pacific time":"Left axis · "+m.label+" ("+displayUnit(m).trim()+")";
+}
+function changeTemperatureUnit(unit){
+  if(!["F","C"].includes(unit)||unit===temperatureUnit)return;
+  temperatureUnit=unit;
+  try{localStorage.setItem("mu-temperature-unit",unit);}catch{}
+  paintTemperatureUnits();
+  if(!ready)return;
+  const wasPinned=pinnedTipOpen;hideHover();
+  for(const btn of ui.records.querySelectorAll(".record")){
+    const key=btn.dataset.metric,row=recordFor(key),m=metrics[key];
+    btn.querySelector("strong").textContent=fmt(row.v[m.index],m);
+  }
+  paintMetricKey();paintDetail();paintTable();draw();
+  if(wasPinned)openSelectedTip();
+}
+paintTemperatureUnits();
+for(const btn of unitButtons)btn.addEventListener("click",()=>changeTemperatureUnit(btn.dataset.temperatureUnit));
 function formatGameValue(value, metric){
   if(value != null && metric === metrics.daylight) value = Math.round(value);
   return fmt(value, metric);
@@ -238,7 +269,7 @@ function filter(preferred,{keepView=false}={}){
   ui.chart.setAttribute("aria-label",gameLightView?"Game daylight by date, 7 to 8 a.m. Pacific; sunrise separates before and after sunrise":"Archive weather scatter plot");
   ui.chartTitle.textContent=gameLightView?"Daylight during play · 7–8 a.m.":m.label+" by date";
   ui.metricHead.textContent=gameLightView?"Game daylight":m.label;
-  ui.metricKey.textContent=gameLightView?"Sunrise · Pacific time":"Left axis · "+m.label+" ("+m.unit.trim()+")";
+  paintMetricKey();
   ui.metricKey.classList.toggle("daylight", k==="daylight"||gameLightView);
   ui.metricKey.classList.toggle("sunrise-line",gameLightView);
   ui.coverage.textContent=chron.length.toLocaleString()+" of "+shown.length.toLocaleString()+" archive mornings shown · "+(gameLightView?"Sunrise within the game hour":m.description);
@@ -414,7 +445,7 @@ function draw(){
   visibleChron=chron.filter(g=>g.t>=t0&&g.t<=t1);
   // Keep the vertical scale steady while moving through dates. Re-scaling it on
   // every horizontal movement makes points appear to jump under the cursor.
-  const vals=chron.map(g=>g.v[m.index]), a=Math.min(...vals), z=Math.max(...vals);
+  const vals=chron.map(g=>displayValue(g.v[m.index],m)), a=Math.min(...vals), z=Math.max(...vals);
   const raw=Math.max(m===metrics.rain ? 0.01 : 1,(z-a)/4);
   const daylightOnly = ui.metric.value === "daylight";
   const step = gameLightView ? 15 : daylightOnly ? 15 : ([.01,.02,.05,.1,.2,.5,1,2,5,10,15,20,25,50,100].find(i=>i>=raw) ?? Math.ceil(raw/100)*100);
@@ -438,7 +469,7 @@ function draw(){
   for(const [t,label] of ticks(t0,t1,w)){const x=px(t);ctx.textAlign=x>x1-20?"right":x<x0+20?"left":"center";ctx.fillText(label,x,h-14);}
   ctx.fillStyle=col(daylightOnly ? "--sunrise" : "--dot");ctx.globalAlpha=visibleChron.length>1000?.39:.59;ctx.beginPath();
   for(const g of visibleChron){
-    const x=px(g.t),y=py(gameLightView?clamp(sunriseMinutes(g),420,480):g.v[m.index]);
+    const x=px(g.t),y=py(gameLightView?clamp(sunriseMinutes(g),420,480):displayValue(g.v[m.index],m));
     const point={x,y,g};
     points.push(point);pointForGame.set(g,point);
     if(!gameLightView){ctx.moveTo(x+radius,y);ctx.arc(x,y,radius,0,Math.PI*2);}

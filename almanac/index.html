@@ -14,7 +14,11 @@ a{color:var(--accent);text-underline-offset:.2em}button,select,input{font:inheri
 :focus-visible{outline:3px solid var(--accent);outline-offset:3px}
 .top{display:flex;align-items:center;justify-content:space-between;gap:1rem;flex-wrap:wrap}
 .top a{font-weight:700}.badge{font-size:.72rem;padding:.18rem .55rem;border:1px solid var(--edge);border-radius:99px;color:var(--dim)}
-header{margin-top:2rem}
+header{margin-top:2rem;display:flex;align-items:end;justify-content:space-between;gap:.8rem;flex-wrap:wrap}
+.temperature-units{display:inline-flex;flex:none;align-items:center;gap:.2rem;padding:.2rem;border:1px solid var(--edge);border-radius:.4rem;background:var(--sheet)}
+.temperature-units button{min-width:44px;min-height:44px;border:0;border-radius:.25rem;padding:.25rem .5rem;background:transparent;color:var(--dim);cursor:pointer;font-weight:700}
+.temperature-units button[aria-pressed=true]{background:var(--accentbg);color:var(--accent)}
+.temperature-units button:hover{color:var(--accent)}
 h1,h2,h3,p{margin:0}
 h1{font-size:clamp(2.45rem,6.6vw,5.7rem);letter-spacing:-.065em;line-height:.96;font-weight:950;text-wrap:balance}
 .records{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(151px,100%),1fr));gap:.65rem;margin:1.55rem 0 2.2rem}
@@ -103,6 +107,10 @@ details p{margin-top:.55rem;max-width:85ch}
 <nav class="top" aria-label="Site navigation"><a href="/">← Morning Ultimate</a></nav>
 <header>
 <h1>MU Almanac</h1>
+<div class="temperature-units" role="group" aria-label="Temperature units">
+  <button type="button" data-temperature-unit="F" aria-label="Fahrenheit" aria-pressed="true">°F</button>
+  <button type="button" data-temperature-unit="C" aria-label="Celsius" aria-pressed="false">°C</button>
+</div>
 </header>
 <section id="records" class="records" aria-label="Archive records"></section>
 <section id="explore" class="explore" aria-labelledby="explore-title">
@@ -154,6 +162,6 @@ details p{margin-top:.55rem;max-width:85ch}
 </details>
 <noscript><p>Turn on JavaScript to browse the archive.</p></noscript>
 </main>
-<script src="./hall.js?v=game-daylight-1" defer></script>
+<script src="./hall.js?v=temperature-units-1" defer></script>
 </body></html>
 

@@ -1,29 +1,15 @@
 {
-  "issuedAt": "2026-12-14T09:52:10+00:00",
+  "issuedAt": "2026-12-23T05:01:32Z",
   "games": {
-    "2026-12-14": {
-      "temperature": 40,
+    "2026-12-23": {
+      "temperature": 33,
       "aside": "even if it's cold!",
       "fact": {
-        "date": "2023-02-01",
-        "before": "40°F at first pull? That might be our ",
-        "link": "coldest game since February 1, 2023",
+        "date": "2013-12-09",
+        "before": "33°F at first pull? That might be our ",
+        "link": "coldest game since December 9, 2013",
         "after": "."
       }
-    },
-    "2026-12-16": {
-      "temperature": 40,
-      "aside": "even if it's foggy!",
-      "fact": {
-        "date": "2025-01-27",
-        "before": "It might be 40°F at first pull. That’s ",
-        "link": "colder than any game we played last year",
-        "after": "."
-      }
-    },
-    "2026-12-18": {
-      "temperature": 43,
-      "aside": "even if it's foggy!"
     }
   }
 }
